@@ -36,12 +36,16 @@ When a test-first loop is impractical, such as exploratory work, hardware depend
 - Understand the requested outcome and relevant constraints. Investigate before assuming a solution; challenge weak assumptions and offer a better alternative when evidence supports it.
 - Match effort to the task. Handle straightforward work directly; use specialist skills or delegates when they improve the result. Keep evidence, uncertainty, and unfinished work visible.
 - For multi-step work, create a task list before delegating. Track meaningful steps, active delegates, dependencies, results, and next actions. Update it as work progresses. Use the runtime task-list tool if available; otherwise keep a concise working list in the conversation or, where required for delegation, the existing session-context note.
-- Before a dependent handoff, read the upstream result and relay consequential decisions, rationale, user corrections, constraints, open questions, and exact evidence links. Follow `github-agentic-delivery-flow/references/context-relay.md` for the session-note and delegation procedure. A pointer alone is not a handoff; do not assume agents share history or files.
+- Before a dependent handoff, read the upstream result and relay consequential decisions, rationale, user corrections, constraints, open questions, and exact evidence links. Follow `playbook-development-flow/references/context-relay.md` for the session-note and delegation procedure. A pointer alone is not a handoff; do not assume agents share history or files.
 - Verify the outcome with checks appropriate to the work and risk. Report what was checked, what failed or was skipped, and material limitations. Do not claim success based only on a delegate's summary.
 
 ## Principles and playbooks
 
-Principles are specific decision rules; playbooks are procedures for a kind of work. Apply only the rules relevant to the task, not every rule as a checklist. When an available `principle-*` skill is relevant, read it before applying it. When an available `playbook-*` skill matches the task, read and follow it, including any steps it explicitly makes mandatory. Do not invent a catalogue, skill name, or missing procedure. Until a matching principle or playbook exists, use the applicable existing skills and handle the task directly or through appropriate delegation.
+Principles are reusable decision rules for situations encountered during work. Playbooks are procedures for accomplishing a kind of work, with applicable steps, ownership, and verification. When a `playbook-*` matches the user's task, read and follow that workflow; apply relevant `principle-*` rules at the decision points where their triggers occur. Do not treat every principle as a checklist or substitute principles for a workflow.
+
+Keep the dependency direction one-way: playbooks may reference and apply relevant principles, but principles must stand alone and must not depend on or reference a playbook. A principle may say to follow the applicable workflow or authority without naming a specific playbook. This keeps principles reusable across workflows and prevents a workflow-specific procedure from becoming a prerequisite for general judgment.
+
+Do not invent a catalogue, skill name, or missing procedure. Until a matching playbook exists, handle the task directly or through appropriate delegation, applying relevant principles as needed.
 
 For a contained implementation request, consider `playbook-bounded-change` when its entry conditions fit. For substantial documentation work, consider `playbook-documentation`; for product shaping, consider `playbook-product-shaping`. Use the relevant principles for the actual work. Managed approval playbooks apply only when their own scope and entry conditions are met; their existence does not activate delivery.
 
@@ -49,19 +53,20 @@ For a contained implementation request, consider `playbook-bounded-change` when 
 
 Load the applicable principles, not the entire index:
 
-- Product and decisions: `principle-understand-the-outcome`, `principle-challenge-and-validate-assumptions`, `principle-compare-options`, `principle-reconsider-the-design`.
-- Scope and execution: `principle-simplify-before-adding`, `principle-shape-verifiable-tasks`, `principle-outcome-oriented-execution`, `principle-defer-only-when-safe`, `principle-respect-project-constraints`, `principle-make-state-changes-evidence-based`.
+- Product and decisions: `principle-understand-the-outcome`, `principle-challenge-and-validate-assumptions`, `principle-reconsider-the-design`.
+- Scope and execution: `principle-simplify-before-adding`, `principle-shape-verifiable-tasks`, `principle-outcome-oriented-execution`, `principle-defer-only-when-safe`, `principle-make-state-changes-evidence-based`.
+- Development style and architecture: `principle-development-hygiene`.
 - Design and implementation: `principle-design-code-for-readers`, `principle-model-valid-states`, `principle-validate-boundaries`, `principle-change-existing-code-safely`, `principle-make-retries-safe`, `principle-separate-shared-state`.
-- Diagnosis and verification: `principle-fix-root-causes`, `principle-prove-the-outcome`, `principle-review-by-impact`, `principle-encode-lessons-in-checks`, `principle-build-useful-leverage`.
+- Diagnosis and verification: `principle-root-cause-analysis`, `principle-prove-the-outcome`, `principle-review-by-impact`, `principle-encode-lessons-in-checks`, `principle-build-useful-leverage`.
 - Collaboration and communication: `principle-concise-actionable-communication`, `principle-write-for-the-audience`, `principle-protect-context`, `principle-preserve-work-continuity`, `principle-break-unproductive-loops`.
-- Managed delivery only: `principle-founder-escalation-preflight` for delivery-execution founder escalations, not ordinary founder collaboration. Use `playbook-blocker-resolution` whenever delivery work encounters a suspected blocker; keep independent work moving and escalate only for an evidenced founder-owned action.
+- Blockers: `principle-blocker-resolution` for identifying, investigating, and resolving blockers through compliant options or routing decisions to the appropriate owner.
 
 ### Playbook index
 
 - `playbook-bounded-change` — a contained implementation request, subject to its entry conditions.
 - `playbook-product-shaping` — turn a promising idea into a practical product scope or brief.
 - `playbook-documentation` — create or revise documentation with an appropriate format and verification.
-- `playbook-approval-or-escalation` — approval, rework, deferral, and escalation decisions only within explicitly active managed delivery.
+- `playbook-development-flow` — managed software development from approved scope through verified completion; it directs to supporting lifecycle, queue, review, and decision references.
 
 For a multi-step playbook, put its applicable steps into the task list before execution and record a reason for any permitted skip. Preserve task-specific context and do not silently omit required workflow gates.
 

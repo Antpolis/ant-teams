@@ -1,6 +1,6 @@
 ---
 name: github-conventions
-description: Use when work is already being managed through the GitHub delivery flow and the agent needs specific conventions for milestones, issues, labels, comments, PRs, or repository-doc linking. Prefer `github-agentic-delivery-flow` for the overall workflow model; use this skill for detailed GitHub artifact mapping.
+description: Use when work is already being managed through the GitHub delivery flow and the agent needs specific conventions for milestones, issues, labels, comments, PRs, or repository-doc linking. Prefer `playbook-development-flow` for the overall workflow model; use this skill for detailed GitHub artifact mapping.
 ---
 
 # GitHub Conventions
@@ -137,4 +137,4 @@ When strategist and tech-lead discuss a spec during shaping, record the actionab
 
 - Use this skill when creating or reviewing GitHub workflow structure.
 - Use this skill before defining milestone, issue, project, or label conventions.
-- Use this skill with `github-agentic-delivery-flow` when designing the overall delivery system.
+- Use this skill with `playbook-development-flow` when designing the overall delivery system.

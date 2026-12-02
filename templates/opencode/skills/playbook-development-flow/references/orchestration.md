@@ -231,18 +231,18 @@ Invoke strategist when the blocker concerns:
 - acceptance ambiguity;
 - founder decision framing.
 
-Do not escalate to the founder before strategist and principle-founder-escalation-preflight have been used when applicable.
+Do not escalate to the founder before strategist input and the Founder Escalation Preflight in the decision-gates reference have been completed when applicable.
 
 ## Hard blocker and escalation
 
-Whenever a suspected blocker occurs, use `playbook-blocker-resolution` before stopping the queue or requesting founder action. It requires evidence, safe-option investigation, focused reviewer investigation where useful, and continuation of independent work. Apply `principle-continue-independent-work` and `principle-escalate-only-for-founder-owned-decisions`.
+Whenever a suspected blocker occurs, use `playbook-development-flow/references/decision-gates.md` to investigate safe options, route focused reviewer investigation where useful, and continue independent work before stopping or escalating.
 
 For a hard blocker:
 
 1. Record the blocker in the GitHub issue; create an exceptional durable project record only if the blocker changes future architecture or requires founder escalation.
 2. Set the GitHub workflow state to `Blocked`.
 3. Add a concise GitHub comment with the required decision or access.
-4. Complete `principle-founder-escalation-preflight`, including tech-lead and strategist input.
+4. Complete the Founder Escalation Preflight in the decision-gates reference, including tech-lead and strategist input.
 5. Confirm that safe internal paths—including focused reviewer investigation where relevant—are exhausted, and that the founder specifically owns the remaining action.
 6. Escalate only the exact achievable founder decision/action, with options, evidence, owner, unblock plan, exit condition, check point, and fallback.
 

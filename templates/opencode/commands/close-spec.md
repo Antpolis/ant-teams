@@ -5,4 +5,4 @@ agent: ant
 
 Explicitly run the managed `close-spec` workflow for: $ARGUMENTS
 
-Load `github-agentic-delivery-flow` for shared delivery rules and `spec-closeout` for the canonical procedure. Execute that procedure for the supplied scope.
+Load `playbook-development-flow` for shared delivery rules and `spec-closeout` for the canonical procedure. Execute that procedure for the supplied scope.

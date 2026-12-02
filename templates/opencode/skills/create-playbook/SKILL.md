@@ -5,14 +5,14 @@ description: Create or improve a playbook-* skill: a practical procedure for a t
 
 # Create a Playbook
 
-Use `skill-creator` for skill authoring, testing, and iteration. A playbook is a procedure for a kind of work; a `principle-*` skill is a decision rule that can apply across playbooks. The tracking workflow records and coordinates work; it does not define product or engineering judgment.
+Use `skill-creator` for skill authoring, testing, and iteration. A `playbook-*` is a procedure to follow when doing a kind of work; a `principle-*` is a reusable decision rule to apply when its situation occurs, including inside a playbook. The dependency direction is one-way: playbooks may reference and apply principles, but principles must not reference or depend on playbooks. Principles may defer to the applicable workflow or decision owner without naming a playbook. The tracking workflow records and coordinates work; it does not define product or engineering judgment.
 
 ## Shape the procedure
 
 1. Clarify the desired outcome, entry conditions, input and evidence, intended user and output, and when the playbook should not be used. Separate a direct task from an explicitly requested managed workflow.
 2. Inspect relevant existing skills, `playbook-*` and `principle-*` entries, and repository guidance. Prefer extending an existing playbook over creating a competing procedure. Identify conflicts with role ownership, approval gates, tracking records, or explicit user constraints.
 3. Define the smallest useful ordered steps, including investigation, execution, and verification where applicable. Identify checkpoints, permitted skips and their reasons, expected result, failure and recovery paths, and human decisions. Match ceremony to the risk and scope.
-4. Reference existing applicable `principle-*` skills by exact name and explain when to load them; do not invent missing skills or duplicate their rules. If a useful principle is missing, identify the gap without silently creating it or blocking ordinary work.
+4. Reference existing applicable `principle-*` skills by exact name and explain at which decision points to apply them; do not turn them into a blanket checklist, invent missing skills, or duplicate their rules. Never create a reverse dependency by having a principle reference this or another playbook. If a useful principle is missing, identify the gap without silently creating it or blocking ordinary work.
 5. Choose a descriptive `playbook-<work-type>` name. Create or edit the canonical `templates/opencode/skills/<name>/SKILL.md` unless the user specifies another destination. Do not edit generated runtime copies.
 6. Inspect every canonical mode for routing and references affected by the new or changed playbook. Update each mode as needed so matching work can discover it and renamed or removed skills are not referenced; preserve each mode's scope and do not make unrelated procedures mandatory. Report modes inspected and any that need no change.
 

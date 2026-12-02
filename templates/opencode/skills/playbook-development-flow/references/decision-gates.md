@@ -1,17 +1,25 @@
----
-name: playbook-approval-or-escalation
-description: Follow when an explicitly active GitHub delivery workflow requires an approval, rework, blocker, defer, or escalation decision across delivery roles.
----
+# Delivery Decisions Playbook
 
-# Approval And Escalation Playbook
+These rules are a supporting reference for `playbook-development-flow`, used within an explicitly activated managed development workflow. The orchestrator owns coordination; specialists keep their assigned responsibilities.
 
-These rules apply within an explicitly activated managed delivery workflow. The coordinator is normally Ant Agent (`ant`); each specialist keeps its assigned responsibilities. Loading this skill does not activate a workflow or transfer coordination ownership.
-
-Use this skill whenever the agent needs to decide whether work can move forward, must return for rework, should be blocked, or needs escalation.
+Use this reference whenever managed development encounters a suspected blocker or needs to decide whether work can move forward, return for rework, be deferred, be blocked, approved, or escalated.
 
 This skill defines the approval model for the multi-agent delivery loop. It helps prevent premature completion, unclear review ownership, and endless rework without decision.
 
-Apply `principle-review-by-impact` when evaluating findings, `principle-break-unproductive-loops` when progress stalls, and `principle-defer-only-when-safe` when considering a deferral. Apply `principle-concise-actionable-communication` to blocker and escalation messages. These principles guide judgment; the gates and records below remain in force.
+Apply `principle-review-by-impact` when evaluating findings, `principle-break-unproductive-loops` when progress stalls, and `principle-defer-only-when-safe` when considering a deferral. Apply `principle-outcome-oriented-execution` to keep safe independent work moving, `principle-blocker-resolution` when investigating blockers, and `principle-concise-actionable-communication` to blocker/escalation messages. These principles guide judgment; the gates and records below remain in force.
+
+## Investigate A Suspected Blocker
+
+Before treating a reported obstacle as a stopper or founder escalation:
+
+1. Tie it to the affected task and acceptance condition. Record what failed or is unavailable, environment, impact, and evidence; separate facts from assumptions.
+2. Check the task/spec, repository guidance, GitHub history, and prior handoffs. Route technical uncertainty to tech-lead and product/scope ambiguity to strategist.
+3. Explore proportionate safe alternatives: test-mode services, mocks, fixtures, seeded test accounts, controlled test clocks/data, narrower verification, or an external dependency. Record feasibility, risk, owner, and what evidence would prove success. Do not mutate production data or bypass controls to simulate tests.
+4. Ask reviewer for focused independent investigation when useful to determine whether the acceptance condition is genuinely blocked, whether a safe substitute is adequate, or what verification would resolve uncertainty. This investigation does not waive the normal review gate.
+5. Apply `principle-outcome-oriented-execution`: inspect the ordered queue and continue the next independently executable in-scope task. If none can proceed, state the concrete dependency or gate preventing each candidate.
+6. Record the blocker, attempted and untested options, owner, next check, and exit condition in the canonical GitHub record. Distinguish internal investigation, external dependency, and founder decision; use workflow states only according to `state-transitions`.
+
+If evidence or access is unavailable, assign the smallest safe investigation with an owner and next decision/check point rather than inventing a workaround or prematurely escalating.
 
 ## Approval Gates
 
@@ -101,6 +109,20 @@ Use when:
 
 When escalating to `tech-lead`, include the current implementation direction, reviewer findings if any, and the smallest technical decision needed to continue safely. Tech-lead records the resolution, guardrail, and next action in the GitHub issue, and updates ARCH, ADR, GOV, or runbook documentation only when the outcome is durable.
 
+## Founder Escalation Preflight
+
+Run this preflight immediately before requesting founder action for a managed-development blocker. It does not gate ordinary founder collaboration during shaping or planning.
+
+1. Re-read the triggering issue/task and linked PR or spec, relevant durable project docs, GitHub discussion/handoffs, and relevant role memory.
+2. Record the internal steps already tried. Identify whether the blocker is within team control, external, or undetermined; distinguish observed evidence from assumptions.
+3. Investigate safe options and workarounds, including feasibility, risks, ownership, scope impact, and verification. Do not claim an untested option works or suggest production mutation to simulate test conditions.
+4. Check for a safe remaining role action. Obtain tech-lead input on technical feasibility/workarounds and strategist input on product impact/scope. Ask reviewer for focused investigation when useful. Record results; do not claim a consultation that did not happen.
+5. Confirm the founder has authority and practical ability to perform the requested action. Do not ask the founder to guarantee a third-party outcome.
+6. Prepare an unblock plan with ordered actions and owners, dependencies, exit evidence, progress check, and fallback or next decision point.
+7. Record the evidence and exact founder request in the canonical GitHub issue/PR record.
+
+If a safe internal step remains, take or assign it instead of escalating. If the resolution is unknown, request a bounded investigation and name its owner and next decision point.
+
 ## Escalate To Founder
 
 Use when:
@@ -110,11 +132,9 @@ Use when:
 - access, permission, or destructive action requires explicit human approval
 - a blocker cannot be resolved safely by agents alone
 
-Before escalating to founder from delivery execution, use `principle-founder-escalation-preflight`.
-That preflight must re-check repo docs, GitHub issue or spec history, relevant role memory, and remaining safe internal next steps.
-If the active workflow coordinator owns the current queue pass, the active workflow coordinator must run this preflight and confirm there is no safe remaining role invocation before founder escalation.
-If the strategist is deciding that founder input is needed, the strategist must run this preflight and confirm the remaining blocker is a true product, scope, prioritization, or business decision.
-Do not escalate to founder if the answer is already recoverable from repo evidence or if another safe internal delegation step still exists.
+Complete the [Founder Escalation Preflight](#founder-escalation-preflight) before escalating from managed delivery.
+Apply `principle-blocker-resolution`: a blocker category such as missing credentials or access does not alone prove the founder must act. The orchestrator must confirm no safe role invocation or compliant alternative remains. A strategist-originated request must be a genuine product, scope, prioritization, or business decision.
+Do not escalate if the answer is recoverable from repository evidence or another safe internal delegation step remains.
 Do not treat this as a gate on normal founder collaboration during shaping or planning.
 
 ## Defer Instead Of Thrash
@@ -135,6 +155,9 @@ Every blocker should say:
 - why it is blocked
 - who must decide or act
 - what the smallest unblocking step is
+- what options were attempted or remain unverified
+- the evidence or condition that will clear the blocker
+- who owns the next action and when it will be checked
 
 ## Need Attentions Rule
 
@@ -146,7 +169,7 @@ Before moving an issue to `Need attentions`:
 - confirm tech-lead review was attempted and could not resolve the question
 - confirm the remaining question is a real founder decision: product direction, prioritization, approval, credentials, or a tradeoff agents cannot safely make
 - record the full reasoning and what was already attempted in a founder-addressed GitHub issue comment; link relevant PR discussion when applicable
-- run `principle-founder-escalation-preflight` to confirm internal paths are exhausted
+- complete the Founder Escalation Preflight above to confirm internal paths are exhausted
 - leave the comment with the exact decision needed and the smallest unblocking answer
 
 After the founder decision is recorded:
@@ -160,4 +183,4 @@ Internal strategist or tech-lead questions must not use `Need attentions`. Resol
 
 - Use this skill when deciding whether work is approved, rework, blocked, deferred, or escalated.
 - Use this skill when defining approval gates in prompts, issue templates, or workflow docs.
-- Use this skill with `github-agentic-delivery-flow/references/state-transitions.md` so approval decisions map cleanly to board movement.
+- Use this reference with `playbook-development-flow/references/state-transitions.md` so approval decisions map cleanly to board movement.

@@ -18,7 +18,7 @@ Understand the current design and why it exists, then ask what shape would meet 
 - Trace affected callers, data, tests, and constraints; identify concrete failures or recurring friction rather than relying on taste. Preserve valid existing behavior and security boundaries.
 - Consider a coherent alternative alongside a bounded fix. Reuse existing mechanisms where they fit; avoid extra abstractions and speculative flexibility. Explore or prototype only as much as uncertainty and reversibility justify.
 - If a redesign is warranted, define its scope and verify it in safe increments. Plan caller migration and compatibility when needed; do not leave an undocumented transition or delete an API while users still depend on it.
-- Use `principle-simplify-before-adding`, `principle-respect-project-constraints`, and `ponytail` for implementation judgment. Product changes, destructive actions, and managed-workflow gates still require their existing authority; reading this principle does not start a workflow.
+- Use `principle-simplify-before-adding`, `principle-development-hygiene`, and `ponytail` for implementation judgment. Product changes, destructive actions, and managed-workflow gates still require their existing authority; reading this principle does not start a workflow.
 
 ## Examples and boundaries
 

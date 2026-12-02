@@ -15,6 +15,14 @@ Canonical OpenCode source: `templates/opencode/`
 Canonical team-script source: `templates/scripts/`
 Generated local OpenCode runtime: `.opencode/` (created by `scripts/init-company.sh`; do not edit as the source of truth)
 
+## Skill Types and Use
+
+- `playbook-*` skills define workflows for a type of task. When the request matches a playbook's entry conditions, read and follow its applicable steps, ownership, verification, and stopping rules.
+- `principle-*` skills define reusable decision rules. Apply a principle when its trigger occurs, during a playbook or direct work; do not mechanically treat every principle as a checklist.
+- Use the matching playbook to guide the work and relevant principles to guide decisions at the points they apply. A principle does not replace a workflow or authorize actions.
+- References flow one way: playbooks may reference and apply principles; principles must stand alone and must not reference or depend on playbooks. Principles may defer to the applicable workflow, role, or decision owner without naming a specific playbook.
+- If no playbook matches, handle the request directly with proportionate effort and apply relevant principles.
+
 ## Build, Test, and Run Commands
 
 - Run Node.js tests: for f in tests/test_*.js; do node "$f" || exit 1; done

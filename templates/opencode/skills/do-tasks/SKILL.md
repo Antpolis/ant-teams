@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Do Tasks
 
-This command selects and scopes the approved spec execution. `orchestrator` owns coordination toward the spec outcome. `tech-lead` establishes the ordered issue plan and dependencies. `github-agentic-delivery-flow` defines how each issue moves through implementation, review, merge, and completion and how agents communicate in GitHub.
+This command selects and scopes the approved spec execution. `orchestrator` owns coordination toward the spec outcome. `tech-lead` establishes the ordered issue plan and dependencies. `playbook-development-flow` defines how each issue moves through implementation, review, merge, and completion and how agents communicate in GitHub.
 
 Loading or discussing these skills does not start execution; the user must explicitly invoke this command or clearly ask to start/resume a named spec workflow.
 
@@ -20,4 +20,4 @@ Loading or discussing these skills does not start execution; the user must expli
 
 ## Boundary
 
-This command does not define issue status transitions, delegation mechanics, blocker handling, parallelism, review/merge gates, or founder escalation. Follow `orchestrator` for outcome-level coordination and `github-agentic-delivery-flow` for per-issue SDLC and GitHub communication. Do not pull another spec or expand the authorized issue scope without explicit user direction.
+This command does not define issue status transitions, delegation mechanics, blocker handling, parallelism, review/merge gates, or founder escalation. Follow `orchestrator` for outcome-level coordination and `playbook-development-flow` for per-issue SDLC and GitHub communication. Do not pull another spec or expand the authorized issue scope without explicit user direction.

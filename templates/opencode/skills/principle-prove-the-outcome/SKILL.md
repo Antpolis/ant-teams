@@ -17,7 +17,7 @@ Verify the actual outcome as directly as practical. A successful build, a screen
 
 - Identify the claim and acceptance condition, then inspect the relevant artifact or exercise the actual path from input to observable result. For web work, use `webapp-testing` or another appropriate browser tool when running the UI is practical; a screenshot alone does not prove an interaction works.
 - Check appropriate edge cases, failures, and integration boundaries in proportion to risk. For a bug fix, verify the reported reproduction and regression check when possible. For delegated work, inspect its actual diff, artifacts, and evidence rather than forwarding the delegate's claim.
-- Keep existing security, accessibility, review, and verification requirements. During managed delivery, follow `pr-review-flow` and `task-completion` for reviewer ownership and gates; this principle does not introduce a new independent review requirement for ordinary work.
+- Keep existing security, accessibility, review, and verification requirements. During managed work, follow the active workflow's reviewer ownership and completion gates; this principle does not introduce a new independent review requirement for ordinary work.
 - Report what was observed, the command or artifact where useful, failures, skipped checks, and limitations. If the real path cannot be exercised, use the strongest practical evidence, clearly say what remains unverified, and do not claim completion of that check.
 
 ## Boundaries and examples

@@ -1,6 +1,6 @@
 ---
 name: principle-separate-shared-state
-description: Apply when parallel agents, processes, or tasks may modify shared state: prefer safe ownership separation and coordinate only the state that truly must remain shared.
+description: "Apply when parallel agents, processes, or tasks may modify shared state: prefer safe ownership separation and coordinate only the state that truly must remain shared."
 ---
 
 # Separate Shared State

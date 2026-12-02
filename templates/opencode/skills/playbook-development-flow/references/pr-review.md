@@ -1,11 +1,17 @@
----
-name: pr-review-flow
-description: Use when creating pull requests, starting code review, responding to review comments, running review loops, or syncing builder and reviewer conversation. Enforces PR-created review start and PR comments or review threads as the canonical code-review conversation record.
----
+# Pull Request Review Playbook
 
-# PR Review Flow
+## Scope and goal
 
-Use this skill for PR preparation and review within an explicitly active managed delivery assignment. A standalone code review can use its quality criteria without entering the delivery loop, requiring an issue, updating workflow state, or claiming managed approval.
+Use this reference for PR preparation and review within an explicitly active managed development assignment. For a standalone code review, use its quality criteria without entering the delivery loop, requiring an issue, updating workflow state, or claiming managed approval.
+
+**Goal:** reach a review outcome that is supported by evidence: either the reviewer records approval with no blocking findings and the issue is ready for its authorized merge gate, or actionable unresolved findings/blockers are recorded with an owner and next step. This playbook does not merge PRs or independently authorize completion.
+
+## Applicable principles and skills
+
+- Apply `principle-review-by-impact` to findings: distinguish demonstrated blockers from preferences.
+- Apply `principle-prove-the-outcome` to verify fixes and acceptance evidence.
+- Use `playbook-development-flow/references/decision-gates.md` when approval, rework, deferral, loop-breaker, blocker, or escalation decisions arise.
+- Preserve `playbook-development-flow` and active workflow role ownership, state-transition, and merge gates.
 
 If `agentic-flow-terms` is available, use it as the canonical glossary for development loop, review loop, approval gate, task branch, GitHub collaboration record, and role memory. If it is not available, the definitions below are sufficient to execute this skill.
 

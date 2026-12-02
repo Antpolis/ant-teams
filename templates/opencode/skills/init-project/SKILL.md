@@ -51,6 +51,7 @@ Explore the codebase for what makes an agent immediately productive here:
 
 - build, test, and run commands (from manifests, CI, scripts — only what you actually find)
 - architecture: source roots, component boundaries, deployment surface
+- agent skill conventions, including how `playbook-*` workflows differ from `principle-*` decision rules
 - project-specific conventions that differ from common practice
 - known pitfalls or environment quirks
 - existing documentation to link, not duplicate (`README.md`, `docs/**`,
@@ -68,6 +69,42 @@ that section and note the gap to the founder instead of filling it with assumpti
 - **Link, don't embed**: link to existing documentation instead of copying it.
 - **Concise and actionable**: every line should guide behavior; sections without
   content stay absent.
+- **Explain skill use when applicable**: when this repository provides both
+  `playbook-*` and `principle-*` skills, document that playbooks are workflows to
+  follow when their task and entry conditions match, while principles are rules to
+  apply when their trigger occurs during a workflow or direct work. State that
+  playbooks may reference principles, but principles must not depend on or reference
+  playbooks. Include this only when supported by the repository's canonical skill
+  guidance; link to that guidance if it exists rather than duplicating extensive detail.
+- **Add this exact guidance to `AGENTS.md` when both skill types are present**, unless
+  equivalent guidance already exists (in that case, preserve or update the existing
+  section instead of duplicating it):
+
+  ```md
+  ## Using Agent Skills
+
+  - **Playbooks (`playbook-*`) are workflows.** When a request matches a playbook's stated trigger, follow its applicable steps, ownership, required gates, verification, and stopping conditions.
+  - **Principles (`principle-*`) are decision rules.** Apply a principle when its stated trigger occurs, whether working directly or following a playbook. Apply only relevant principles; they are not task workflows or blanket checklists.
+  - **References flow one way:** playbooks may reference applicable principles; principles must stand alone and must not reference or depend on playbooks. A principle may defer to the applicable workflow, role, or decision owner without naming a playbook.
+  - If no playbook matches, handle the request directly and apply relevant principles.
+  ```
+
+- **Use explicit definitions and descriptions**: state each skill type's purpose,
+  trigger, and expected agent behavior in plain language:
+  - A **playbook** describes an ordered workflow for a kind of task. Its description
+    must say when to use it; when selected, follow its applicable steps, ownership,
+    required gates, verification, and stopping conditions.
+  - A **principle** describes a reusable decision rule for a situation that can occur
+    during different tasks. Its description must say when it applies; when triggered,
+    apply that rule at the relevant decision point without treating it as a complete
+    workflow or blanket checklist.
+  - Keep the dependency direction explicit: playbooks may reference applicable
+    principles; principles must stand alone and must not name or depend on playbooks.
+    Principles may defer to the applicable workflow, role, or decision owner without
+    naming a playbook.
+  Do not leave descriptions at vague labels such as “guidance” or “best practices.”
+  Preserve the repository's canonical wording where available, and do not invent
+  project-specific skill types or rules.
 
 ### 5. Draft before writing
 

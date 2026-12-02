@@ -9,7 +9,7 @@ Use this skill when GitHub Issues and GitHub Projects are the collaboration surf
 
 This skill is about operational fluency, not just raw command execution. The goal is to make GitHub collaboration changes predictable, inspectable, and reversible before mutating anything important.
 
-Use `github-agentic-delivery-flow` for the overall operating model and `github-conventions` for repository workflow rules. Use this skill for the command-level mechanics.
+Use `playbook-development-flow` for the overall operating model and `github-conventions` for repository workflow rules. Use this skill for the command-level mechanics.
 
 ## Purpose
 

@@ -31,4 +31,4 @@ Do not paste the full runtime prompt, chat transcript, or full SPEC. Link the au
 **Expected record:** <issue comment, PR description/review thread, state change, or durable-doc update if required>
 ```
 
-The direct sub-agent instruction carries the actionable upstream context and user direction as well as issue/PR URLs, scope, expected action, and expected record. Agents do not share history automatically. Follow `github-agentic-delivery-flow/references/context-relay.md`; links alone are not a context relay. During early shaping, identify records not yet created and supply the confirmed brief directly.
+The direct sub-agent instruction carries the actionable upstream context and user direction as well as issue/PR URLs, scope, expected action, and expected record. Agents do not share history automatically. Follow `playbook-development-flow/references/context-relay.md`; links alone are not a context relay. During early shaping, identify records not yet created and supply the confirmed brief directly.

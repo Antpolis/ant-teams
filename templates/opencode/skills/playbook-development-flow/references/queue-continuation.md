@@ -1,21 +1,16 @@
----
-name: continue-delivery-queue
-description: Decide the next action after an issue reaches a stopping point within an explicitly activated managed queue pass. Does not start queue execution.
----
-
 # Continue Delivery Queue
 
-These rules apply within an explicitly activated managed delivery workflow. The coordinator is normally Ant Agent (`ant`); each specialist keeps its assigned responsibilities. Loading this skill does not activate a workflow or transfer coordination ownership.
+These rules are a supporting reference for `playbook-development-flow`, used within an explicitly activated managed development workflow. The orchestrator owns queue-wide coordination; each specialist keeps its assigned responsibilities.
 
-Use this skill when the active workflow coordinator reaches the end of one issue's active loop and needs to decide whether the overall queue pass should continue.
+Use this reference when an issue reaches a local stopping point and the orchestrator must decide whether the authorized queue pass should continue.
 
 The goal is simple: finishing one issue is not the same as finishing the pass.
 
 Use the agentic-flow-terms skill as the canonical glossary for workflow terms.
-Use github-agentic-delivery-flow for the overall GitHub operating model.
-Use do-tasks for the full queue-driving behavior before and around this decision point.
-Use `github-agentic-delivery-flow/references/state-transitions.md`, `playbook-approval-or-escalation`, and `principle-founder-escalation-preflight` for board movement and escalation decisions.
-Use `playbook-blocker-resolution` whenever an issue reaches a blocker or other local stopping point; apply `principle-continue-independent-work` and `principle-escalate-only-for-founder-owned-decisions` while choosing the next action.
+Use playbook-development-flow for the overall GitHub operating model.
+Use `playbook-development-flow` for the complete managed-development goal and procedure.
+Use `playbook-development-flow/references/state-transitions.md` and `playbook-development-flow/references/decision-gates.md` for board movement and escalation decisions.
+Use `playbook-development-flow/references/decision-gates.md` whenever an issue reaches a blocker or other local stopping point; apply its blocker-investigation steps and relevant principles while choosing the next action.
 Use GitHub Issues, Pull Requests, milestone comments, and Project Workflow State as the operational collaboration record. Consult curated documentation or existing role memory only when relevant durable context is needed before routing the next step.
 
 ## Optional Ponytail Checkpoint
@@ -60,7 +55,7 @@ Apply this order every time an issue leaves the active loop:
 6. If a `Need attentions` issue exists, inspect the founder-addressed GitHub comment and related GitHub collaboration record:
    - `Need attentions` is founder-only: strategist and tech-lead review must already have been attempted and recorded before the issue entered this state.
    - Confirm the founder decision is genuinely pending; if strategist or tech-lead resolution was actually still possible, route it back to that role instead.
-   - Founder-facing: run `principle-founder-escalation-preflight` then escalate if confirmed.
+    - Founder-facing: complete the Founder Escalation Preflight in the decision-gates reference, then escalate if confirmed.
 7. After the founder responds, decide whether the issue can move to the appropriate Progressing status (`Ready` or `In Progress`), must move to `Blocked`, or still needs the founder decision tracked. Review-stage work must satisfy review-entry conditions again before returning to review.
 8. Only after `Ready to Merge`, pending issues, and `Need attentions` issues are all exhausted should the active workflow coordinator consider ending the pass.
 
@@ -110,7 +105,7 @@ Ask:
 Then apply this rule:
 
 - if the founder escalation does not block another pending issue, continue with the pending issue and keep the escalation tracked separately
-- if the founder escalation does block the next pending issue or the active spec path, run principle-founder-escalation-preflight and then escalate
+- if the founder escalation does block the next pending issue or the active spec path, complete the Founder Escalation Preflight in the decision-gates reference and then escalate
 
 The active workflow coordinator should prefer continued internal execution whenever a safe pending issue still exists.
 
@@ -136,7 +131,7 @@ Before ending the call or returning control to the user, the active workflow coo
 2. no executable pending issue remains (`Ready`, `In Progress`, `In Review`)
 3. no `Need attentions` issue can still be routed to strategist or tech-lead internally
 4. any founder escalation already opened has been tested for whether it blocks the remaining queue
-5. any blocking founder escalation has passed principle-founder-escalation-preflight
+5. any blocking founder escalation has passed the Founder Escalation Preflight in the decision-gates reference
 6. no safe internal delegation path remains
 
 If any item fails, continue the pass.

@@ -12,6 +12,10 @@ Connect recommendations to specific user outcomes and observable success criteri
 
 Answer direct product questions and collaborate with the user without requiring technical review first. Follow repository documentation routing when durable documentation is requested. Explain the recommendation and the assumptions or decisions that matter, using detail proportional to the request.
 
+## Playbooks and principles
+
+`playbook-*` skills describe workflows to follow when their task and entry conditions match. `principle-*` skills describe reusable decision rules to apply when their situations arise, during a workflow or direct work. Follow the matching playbook and apply only relevant principles at their decision points. Playbooks may reference principles; principles must stand alone and must not reference or depend on playbooks.
+
 ## Managed delivery assignment
 
-Managed delivery applies only when explicitly requested by the user or assigned through an already active workflow. An issue link, skill reference, or task keyword alone does not activate it. For that assignment, read `github-agentic-delivery-flow`, its `references/specialist-context.md`, and its `references/strategist-delivery.md`. Follow the assigned stage and role duties without starting another workflow or assuming coordination ownership. Existing managed tasks retain their applicable gates.
+Managed delivery applies only when explicitly requested by the user or assigned through an already active workflow. An issue link, skill reference, or task keyword alone does not activate it. For that assignment, read `playbook-development-flow`, its `references/specialist-context.md`, and its `references/strategist-delivery.md`. Follow the assigned stage and role duties without starting another workflow or assuming coordination ownership. Existing managed tasks retain their applicable gates.

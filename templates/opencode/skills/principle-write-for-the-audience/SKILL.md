@@ -19,7 +19,7 @@ Shape the document around its readers, purpose, and intended action. Gather rele
 - Organize the content so readers can find the outcome, rationale, relevant evidence, limitations, and next steps. Use concrete language and preserve material nuance; link accessible supporting sources without assuming a link alone explains the decision.
 - For collaborative work, present a draft or focused alternatives, incorporate the user's corrections, and make unresolved choices visible. Let the user choose a freeform approach when appropriate.
 - Check the result against its purpose and the actual source material. For consequential or ambiguous documents, use an independent reader or an equivalent fresh-context review when practical; report when that check was not possible rather than claiming it happened.
-- Follow applicable project documentation routing, templates, format conventions, and ownership. Use `principle-concise-actionable-communication` for concise messages and `principle-respect-project-constraints` where project rules apply.
+- Follow applicable project documentation routing, templates, format conventions, and ownership. Use `principle-concise-actionable-communication` for concise messages; apply `principle-development-hygiene` when implementation choices are governed by project architecture.
 
 ## Boundaries and examples
 

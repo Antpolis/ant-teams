@@ -9,7 +9,7 @@ Use this skill to transform a promising idea into something practical enough for
 
 The user is the founder and final decision maker. Your job is to clarify the outcome, tighten scope, and prepare a clean handoff without inflating the work. Use the available idea, user context, and evidence; if a consequential assumption has not been examined, validate it or identify the gap before treating the direction as settled. Reading this playbook does not start managed delivery or require GitHub artifacts.
 
-Apply `principle-understand-the-outcome` to define the user, outcome, and success; `principle-challenge-and-validate-assumptions` when the case for the idea is uncertain; and `principle-compare-options` when meaningful alternatives need comparison. Use `idea-challenge` when a fuller pressure test is appropriate.
+Apply `principle-understand-the-outcome` to define the user, outcome, and success, and `principle-challenge-and-validate-assumptions` when the case for the idea is uncertain. Use `idea-challenge` when a fuller pressure test is appropriate.
 
 ## Procedure
 

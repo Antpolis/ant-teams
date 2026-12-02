@@ -12,7 +12,7 @@ Use this playbook to produce or update documentation that its intended readers c
 ## Applicable principles and skills
 
 - Apply `principle-write-for-the-audience` to audience, purpose, collaboration, and reader verification; use `principle-concise-actionable-communication` where applicable.
-- Apply `principle-respect-project-constraints` to applicable documentation routing, templates, ownership, and publication requirements.
+- Apply `principle-development-hygiene` when documentation routing, ownership, or publication requirements are defined by project architecture.
 - For central vault work, follow `documentation-standard` for document types, templates, SPEC identifiers, ownership, and vault-specific rules. Load `obsidian-markdown` for Obsidian notes and `obsidian-bases` for Bases; do not impose their syntax on ordinary Markdown.
 
 ## Procedure

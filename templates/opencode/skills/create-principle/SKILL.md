@@ -5,7 +5,7 @@ description: Create or improve a reusable principle-* skill: a specific decision
 
 # Create a Principle
 
-Use `skill-creator` for skill authoring, testing, and iteration. A principle is a reusable rule for making a decision in a particular situation, not a task workflow, lifecycle phase, GitHub procedure, or generic value statement.
+Use `skill-creator` for skill authoring, testing, and iteration. A `principle-*` is a reusable decision rule for a particular situation, not a task workflow, lifecycle phase, GitHub procedure, or generic value statement. It can be applied within many playbooks, so it must stand alone and must not reference or depend on any `playbook-*`. It may direct the agent to follow the applicable workflow, role ownership, or authority without naming a playbook.
 
 ## Define the rule
 

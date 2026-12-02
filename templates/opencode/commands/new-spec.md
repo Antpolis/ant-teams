@@ -5,4 +5,4 @@ agent: ant
 
 Explicitly run the managed `new-spec` workflow for: $ARGUMENTS
 
-Load `github-agentic-delivery-flow` and read its `references/new-spec.md` procedure. Execute that procedure for the supplied scope. This command does not authorize another delivery stage.
+Load `playbook-development-flow` and read its `references/new-spec.md` procedure. Execute that procedure for the supplied scope. This command does not authorize another delivery stage.

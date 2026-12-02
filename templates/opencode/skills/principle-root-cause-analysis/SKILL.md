@@ -1,9 +1,9 @@
 ---
-name: principle-fix-root-causes
-description: Apply when investigating a defect, recurring failure, or unexpected behavior; use evidence to identify and address the cause rather than merely hiding its symptoms.
+name: principle-root-cause-analysis
+description: Apply when investigating a defect, recurring failure, or unexpected behavior; use evidence to identify the underlying cause rather than merely hiding its symptoms.
 ---
 
-# Fix Root Causes
+# Analyze Root Causes
 
 ## Trigger
 
@@ -11,7 +11,7 @@ Apply when debugging a failure or recurring unexpected behavior. Scale the inves
 
 ## Rule
 
-Trace the observed symptom to the cause supported by evidence and address it at the appropriate level. A guard or workaround that hides an error without resolving the underlying defect can leave the failure to recur elsewhere.
+Trace the observed symptom to the underlying cause supported by evidence. A guard or workaround that hides an error without resolving the underlying defect can leave the failure to recur elsewhere. The relevant playbook governs implementation and verification of the fix.
 
 ## Apply
 

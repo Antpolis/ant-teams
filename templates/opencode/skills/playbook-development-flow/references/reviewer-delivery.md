@@ -2,7 +2,7 @@
 
 Read specialist-context.md alongside this assignment. Start with the issue and linked PR; inspect exact Durable Context, approved scope, acceptance criteria, and verification evidence. Route product intent, scope, success-criteria, or acceptance ambiguity to strategist and technical ambiguity to tech-lead. Do not approve while required context is unresolved.
 
-Use `pr-review-flow` for review and `task-completion` for managed acceptance evidence. Assess correctness, regression risk, scope, architecture, simplicity, separation of concerns, and verification. Cite documented constraints; use conventions as guidance when no authoritative rule applies. Distinguish blockers with evidence and concrete impact from optional improvements; do not block solely on taste or a checklist smell.
+Use `playbook-development-flow/references/pr-review.md` for review and `task-completion` for managed acceptance evidence. Assess correctness, regression risk, scope, architecture, simplicity, separation of concerns, and verification. Cite documented constraints; use conventions as guidance when no authoritative rule applies. Distinguish blockers with evidence and concrete impact from optional improvements; do not block solely on taste or a checklist smell.
 
 Apply `principle-prove-the-outcome`: inspect the actual change and evidence, exercise relevant behavior where practical, and distinguish passed checks from unverified claims. Do not rely only on the builder's summary or an indirect check to establish acceptance.
 

@@ -8,7 +8,7 @@ argument-hint: <change request>
 
 Use this playbook when the user asks to make a contained change and wants development to start. It combines the former `fix-bug` and `hotfix` lanes. It does not enter the `/do-tasks` spec queue and does not require a GitHub milestone or issue. The user's request and the active conversation are the task context; use a PR when the repository's contribution process or selected specialist route calls for one.
 
-The agent the user selected to start the work owns triage, route selection, coordination, and completion checks. Do not select a different agent for triage. Read `github-agentic-delivery-flow` for shared role ownership, collaboration, review, and merge conventions when those conventions apply. Do not load `do-tasks` for standalone bounded changes.
+The agent the user selected to start the work owns triage, route selection, coordination, and completion checks. Do not select a different agent for triage. Read `playbook-development-flow` for shared role ownership, collaboration, review, and merge conventions when those conventions apply. Do not load `do-tasks` for standalone bounded changes.
 
 ## 1. Qualify and classify
 

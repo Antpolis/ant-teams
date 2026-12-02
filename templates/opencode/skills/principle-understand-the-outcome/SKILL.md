@@ -1,6 +1,6 @@
 ---
 name: principle-understand-the-outcome
-description: Apply when shaping a product, choosing scope, or interpreting an ambiguous change: identify who needs what outcome and what must remain safe before prescribing a solution.
+description: "Apply when shaping a product, choosing scope, or interpreting an ambiguous change: identify who needs what outcome and what must remain safe before prescribing a solution."
 ---
 
 # Understand the Outcome
@@ -20,7 +20,7 @@ First identify whose problem is being solved, the observable outcome they need, 
 - Identify open decisions and their owners. Treat a decision as blocking only when its unresolved answer materially changes the work, acceptance, constraints, or verification needed now; record other questions as non-blocking when useful.
 - Prefer existing capabilities and a coherent small slice. Include necessary validation, accessibility, error handling, and compatibility; those are part of a complete outcome, not optional extras.
 - Investigate factual uncertainties that can be safely resolved. If a product preference, authorization, or consequential trade-off remains genuinely undecided, present the evidence and ask the person who owns that decision.
-- Use `playbook-product-shaping` for substantial product framing and `ponytail` for proportional implementation judgment when applicable. Reading this principle does not start a managed workflow or require tracking artifacts.
+- For substantial product framing, use the appropriate product-planning procedure; use `ponytail` for proportional implementation judgment when applicable. Reading this principle does not start a managed workflow or require tracking artifacts.
 
 ## Boundaries and examples
 

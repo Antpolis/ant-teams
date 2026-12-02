@@ -1,8 +1,3 @@
----
-name: github-agentic-delivery-flow
-description: "Use when implementing work that already has an approved spec/milestone and GitHub task issues. Apply the shared GitHub ownership, handoff, workflow-state, review, and merge conventions for that managed development. Do not load for standalone bounded changes that have no spec or issue. Loading guidance does not start or select a workflow."
----
-
 # GitHub Agentic Delivery Flow
 
 ## Guidance and execution boundaries
@@ -21,7 +16,7 @@ Procedure owners and entry points (consult only the explicitly requested procedu
 | `/sprint-clean` | [Reconcile delivery](references/sprint-clean.md) | Reconciles records and docs; does not start fresh implementation. |
 | `/close-spec` | `spec-closeout` | Closes an explicitly requested completed spec. |
 
-Continue the selected stage through its required handoffs and gates. Requesting one stage does not select another. Use `agentic-flow-terms`, `github-conventions`, [state transitions](references/state-transitions.md), and `playbook-approval-or-escalation` for detailed rules when needed. Do not load queue coordination for shaping, sync, reconciliation, or closeout.
+Continue the selected stage through its required handoffs and gates. Requesting one stage does not select another. Use `agentic-flow-terms`, `github-conventions`, [state transitions](references/state-transitions.md), and `playbook-development-flow/references/decision-gates.md` for detailed rules when needed. Do not load queue coordination for shaping, sync, reconciliation, or closeout.
 
 ## Standalone alternatives
 
@@ -201,7 +196,7 @@ Escalate when:
 
 When escalating, say what is blocked, why it is blocked, who must decide, and what the smallest unblocking decision is.
 
-Before escalating to the founder from delivery execution, run `principle-founder-escalation-preflight`.
+Before escalating to the founder from managed development, complete the Founder Escalation Preflight in the decision-gates reference.
 Founder escalation should happen only after checking repo docs, GitHub collaboration history, relevant role memory, and remaining safe internal delegation paths.
 When the orchestrator owns the queue pass, the orchestrator is responsible for running that preflight and confirming there is no safe remaining role invocation before founder escalation on execution blockers.
 When the blocker is a true product, scope, prioritization, or business-direction question, `strategist` may run that preflight and decide that founder input is needed.
