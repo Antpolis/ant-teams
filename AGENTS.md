@@ -7,8 +7,8 @@ Role: tool
 
 ## Project Structure
 
-Central Obsidian documentation vault: `ANT_TEAM_DOCS_VAULT_PATH` from `.github-project.env` (currently `/home/chrissim/Projects/documentation`)
-Project documentation path: `ANT_TEAM_DOCS_PROJECT_PATH` from `.github-project.env` (currently `/home/chrissim/Projects/documentation/02-Architecture-Landscape/projects/ant-teams/`)
+Central Obsidian documentation vault: `/home/chrissim/Projects/documentation`
+Project documentation path: `/home/chrissim/Projects/documentation/02-Architecture-Landscape/projects/ant-teams/`
 There is no repository-local documentation root. Use the Obsidian project path for all product, architecture, governance, lifecycle, and project documentation.
 Test directories: `tests/`
 Canonical OpenCode source: `templates/opencode/`
@@ -37,7 +37,7 @@ Generated local OpenCode runtime: `.opencode/` (created by `scripts/init-company
 
 ## Documentation
 
-All documentation: `ANT_TEAM_DOCS_PROJECT_PATH` from `.github-project.env` (currently `/home/chrissim/Projects/documentation/02-Architecture-Landscape/projects/ant-teams/`)
+All documentation: `/home/chrissim/Projects/documentation/02-Architecture-Landscape/projects/ant-teams/`
 Use the central Obsidian vault for curated product specs, architecture, ADRs, governance, lifecycle, runbooks, and reusable project documentation. Do not treat repository files as the documentation source of truth.
 
 Workflow-record policy: [`GOV-001 — GitHub Operational Record and Obsidian Knowledge Base`](../documentation/02-Architecture-Landscape/projects/ant-teams/governance/GOV-001-github-operational-record-and-obsidian-knowledge-base.md). GitHub Issues, Pull Requests, and Project Workflow State are the operational collaboration and delivery record; Obsidian stores only curated durable knowledge and exceptional decisions.
@@ -46,7 +46,7 @@ Master workflow architecture: [`ARCH-001 — Agentic Delivery System Architectur
 
 ## Runtime Environment
 
-`.github-project.env` is the sole committed `ANT_TEAM_*` runtime config source. Centralized helpers load it themselves: run `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` and the task-worktree helpers directly—do not prefix every helper command with `source ./.github-project.env &&`. Source it once only in a direct shell command that must expand an `ANT_TEAM_*` variable, such as accessing `$ANT_TEAM_DOCS_PROJECT_PATH` without a helper. The canonical Workflow State names live as constants in the workflow skills, tests, and docs.
+The `Project Configuration` table in this file is the sole project runtime config source. Centralized helpers read it directly; callers may override values with explicit `ANT_TEAM_*` environment variables. Do not create, source, or commit `.github-project.env`. The canonical Workflow State names live as constants in the workflow skills, tests, and docs.
 
 Key variables:
 
@@ -56,13 +56,13 @@ Key variables:
 - `ANT_TEAM_WORKTREE_ROOT` — default parent for issue worktrees (may contain a literal `~`; expand it against `$HOME` before use — git does not expand tildes inside variables)
 - `ANT_TEAM_DOCS_VAULT_PATH`, `ANT_TEAM_DOCS_PROJECT_NAME`, `ANT_TEAM_DOCS_PROJECT_PATH`, `ANT_TEAM_DOCS_REPOSITORY` — central documentation vault, this project's documentation folder, and the vault remote
 
-Prerequisite and updates: `.github-project.env` is seeded and updated directly by project initialization (`"$ANT_TEAM_SCRIPTS/init-project.sh"`; there is no standalone generator and no JSON config). `ANT_TEAM_SCRIPTS` itself is installed and exported by `scripts/init-company.sh` — run it first. Edit env values directly; re-running project initialization preserves values already set and only fills missing keys.
+`ANT_TEAM_SCRIPTS` is installed and exported by `scripts/init-company.sh` for centralized helpers; it is not a prerequisite for the native `init-project` skill.
 
 ## Worktree and Documentation Routing
 
-1. Run the centralized helper `$ANT_TEAM_SCRIPTS/create-task-branch.sh` directly to create one worktree per issue; do not construct ad-hoc `git worktree add` commands. It loads the project config itself.
-2. Source `.github-project.env` once only when a direct command needs an `ANT_TEAM_*` value, such as a direct documentation-vault operation.
-3. The helper reads `ANT_TEAM_WORKTREE_ROOT` and enforces the repository worktree convention; do not set `core.worktree`.
+1. Run the centralized helper `$ANT_TEAM_SCRIPTS/create-task-branch.sh` directly to create one worktree per issue; do not construct ad-hoc `git worktree add` commands. It reads the `Project Configuration` table in this file.
+2. For direct commands, read values from the `Project Configuration` table and pass them explicitly as environment variables or arguments.
+3. The helper reads `ANT_TEAM_WORKTREE_ROOT` from the table; do not set `core.worktree`.
 4. Store this project's documentation in `ANT_TEAM_DOCS_PROJECT_PATH` (resolved as `$ANT_TEAM_DOCS_VAULT_PATH/02-Architecture-Landscape/projects/$ANT_TEAM_DOCS_PROJECT_NAME`, or a configured concrete value when set).
 5. Follow [`GOV-001 — GitHub Operational Record and Obsidian Knowledge Base`](../documentation/02-Architecture-Landscape/projects/ant-teams/governance/GOV-001-github-operational-record-and-obsidian-knowledge-base.md): keep GitHub Issues, PRs, and Project Workflow State as the operational execution, handoff, blocker, and review record. Keep only curated durable product documentation, architecture, ADRs, governance, runbooks, and reusable lessons in the Obsidian vault; do not create routine communication-event or issue-mirror notes. The scoped exception is the local session-context tier (item 7).
 6. After any documentation-vault task, inspect the diff, stage only task-owned files, commit, and push to the vault remote. Never stage unrelated user changes or secrets. `ANT_TEAM_DOCS_PROJECT_PATH/session-context/` is local-only: never commit, stage, or push session-context notes.
@@ -80,22 +80,42 @@ Scratch directory for work-in-progress and logs: `./tmp/`
 
 ## Project Initialization
 
-Project initialization is the founder-facing, explicitly invoked `init-project` native skill (`templates/opencode/skills/init-project/SKILL.md`, `disable-model-invocation: true`) — use `/init-project` to bootstrap or re-initialize, and agents must not invoke it implicitly. It runs in two layers: the deterministic `$ANT_TEAM_SCRIPTS/init-project.sh` engine seeds or updates `.github-project.env`, configures worktree and central Obsidian documentation routing, and installs the minimal project runtime; the skill then tailors this `AGENTS.md` from repository evidence, preserving existing content and confirming with the founder before any substantial overwrite or merge. Durable vault documentation is delegated to the `project-initialization` skill. Invoke centralized helpers directly because they load the env themselves; source it only for direct `ANT_TEAM_*` variable access.
+Project initialization is the founder-facing, explicitly invoked `init-project` native skill (`templates/opencode/skills/init-project/SKILL.md`, `disable-model-invocation: true`) — use `/init-project` to bootstrap or re-initialize, and agents must not invoke it implicitly. It migrates any legacy `.github-project.env` values into the `Project Configuration` table, verifies the migration, then deletes the legacy file. It never creates that file. Durable vault documentation is delegated to the `project-initialization` skill. The installed shell engine follows the same migration and removal contract.
 
 ## GitHub Project Helper
 
-When GitHub Issues, Projects, milestones, pull requests, or workflow-state operations require the repository helper, load the `github-issues-projects-cli` skill first. Use the helper commands documented by that skill; do not hard-code or hunt for the helper shell-script path in agent instructions. Source `.github-project.env` before using the skill.
+When GitHub Issues, Projects, milestones, pull requests, or workflow-state operations require the repository helper, load the `github-issues-projects-cli` skill first. Use the helper commands documented by that skill; do not hard-code or hunt for the helper shell-script path in agent instructions. The helper reads the `Project Configuration` table in `AGENTS.md` and accepts explicit environment overrides.
 
-## GitHub Project Configuration
+## Project Configuration
 
-GitHub owner: `Antpolis`
-GitHub project number: `9`
-Runtime metadata (owner, project/field/option IDs, worktree root, documentation paths): source `.github-project.env` (see Runtime Environment) — it is the sole committed project config source; edit values directly and re-run project initialization to fill any missing keys.
+The table below is the sole project runtime config source. Helpers read it directly. Do not create, source, or commit `.github-project.env`.
+
+| Key | Value |
+| --- | --- |
+| `ANT_TEAM_GITHUB_OWNER` | `Antpolis` |
+| `ANT_TEAM_GITHUB_OWNER_TYPE` | `org` |
+| `ANT_TEAM_GITHUB_REPO` | `Antpolis/ant-teams` |
+| `ANT_TEAM_GITHUB_PROJECT_NUMBER` | `9` |
+| `ANT_TEAM_GITHUB_PROJECT_ID` | `PVT_kwDOAGcCyM4Bdw3L` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID` | `PVTSSF_lADOAGcCyM4Bdw3LzhYQD90` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_OPEN_ID` | `eb66d5a6` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BACKLOG_ID` | `8c478392` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_NEED_ATTENTIONS_ID` | `de3538f3` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_ID` | `3cd868ce` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_PROGRESS_ID` | `430925ac` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_REVIEW_ID` | `3cbc15c8` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_TO_MERGE_ID` | `894e062a` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BLOCKED_ID` | `445391b6` |
+| `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_DONE_ID` | `f46ff79d` |
+| `ANT_TEAM_WORKTREE_ROOT` | `~/Projects/worktree/ant-teams` |
+| `ANT_TEAM_DOCS_VAULT_PATH` | `/home/chrissim/Projects/documentation` |
+| `ANT_TEAM_DOCS_PROJECT_NAME` | `ant-teams` |
+| `ANT_TEAM_DOCS_REPOSITORY` | `Antpolis/documentation` |
+| `ANT_TEAM_DOCS_PROJECT_PATH` | `/home/chrissim/Projects/documentation/02-Architecture-Landscape/projects/ant-teams` |
 
 ## Local Configuration Files
 
 - `AGENTS.md` — This file — canonical agent guidance for this repository
-- `.github-project.env` — the sole committed project config source: `ANT_TEAM_*` runtime exports seeded and updated by project initialization — source it for GitHub, documentation, and worktree metadata
 - `.opencode/` — generated local OpenCode runtime configuration. Recreate it with `scripts/init-company.sh`; do not treat it as the editable source.
 - `templates/opencode/` — canonical editable OpenCode configuration, commands, and skill source. `scripts/init-company.sh` installs it to `.opencode/` and `~/.config/opencode/`, and syncs its skills to `~/.agents/skills/`.
 - `templates/scripts/` — canonical editable operational script source installed to `~/.agents/scripts`; `ant-team-help.sh` lists every installed helper script with its description. Routine agent communication belongs in GitHub; use Obsidian only under the threshold defined by `GOV-001`.

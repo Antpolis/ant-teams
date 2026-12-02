@@ -17,7 +17,7 @@ This skill should also help decide what kind of document to create. In particula
 
 - Treat `/home/chrissim/Projects/documentation` as an Obsidian vault, not as an ordinary repository docs folder.
 - Never create project documentation directly in the vault root `/home/chrissim/Projects/documentation/`.
-- Resolve the project folder from the sole committed `.github-project.env` config using `ANT_TEAM_DOCS_PROJECT_PATH` (by default `$ANT_TEAM_DOCS_VAULT_PATH/02-Architecture-Landscape/projects/$ANT_TEAM_DOCS_PROJECT_NAME`, or the configured concrete value). Source the env once only when a direct command must expand that variable; centralized helpers load it themselves.
+- Resolve the project folder from `ANT_TEAM_DOCS_PROJECT_PATH` in the `Project Configuration` table in `AGENTS.md`. The default is `$ANT_TEAM_DOCS_VAULT_PATH/02-Architecture-Landscape/projects/$ANT_TEAM_DOCS_PROJECT_NAME` unless a concrete value is configured. For direct commands, pass the resolved value explicitly as an environment variable.
 - Root-level vault files are reserved for vault-wide indexes, governance entry points, and architecture-meta references; they are not valid destinations for project notes.
 - After completing any vault documentation task, inspect the diff, commit only the files changed for that task, and push the commit to the vault remote. Never stage unrelated user changes or secrets.
 - For every vault documentation task, use the Obsidian skills before editing: `obsidian-markdown` for notes and `obsidian-bases` for Bases.
@@ -27,7 +27,7 @@ This skill should also help decide what kind of document to create. In particula
 - Preserve template frontmatter, required properties, naming conventions, and linked Base fields; do not silently create incompatible metadata.
 
 - The canonical product documentation root is `/home/chrissim/Projects/documentation`.
-- Resolve the project-specific destination from `ANT_TEAM_DOCS_PROJECT_PATH`, sourcing `.github-project.env` once only when a direct command must expand it.
+- Resolve the project-specific destination from the `Project Configuration` table in `AGENTS.md`. Pass it explicitly to direct commands.
 - Use `obsidian-markdown` whenever creating or editing Obsidian Markdown, properties, wikilinks, embeds, callouts, or templates.
 - Link every relationship to another vault note with an Obsidian wikilink (`[[note-name]]` or `[[note-name|Display Text]]`). Never use a relative Markdown link for a vault note; reserve standard Markdown links for external URLs only.
 - Use explicit display text and filename-qualified targets where stable IDs collide across scopes, for example `[[ARCH-001-agentic-delivery-system-architecture|Ant Teams ARCH-001]]`.
@@ -41,7 +41,7 @@ This skill should also help decide what kind of document to create. In particula
 - Use `adr` for architecture decision records.
 - Use `gov` for governance, standards, policies, conventions, and required process docs.
 - Use `arch` for customized architecture decisions and architecture guidance specific to the repository.
-- Prefer the central Obsidian vault folder convention defined by the `ANT_TEAM_DOCS_*` exports from `.github-project.env` (the sole committed project config source).
+- Prefer the central Obsidian vault folder convention defined by the `ANT_TEAM_DOCS_*` values in the `Project Configuration` table in `AGENTS.md`.
 - Prefer content-based metadata: domain, applies-to, keywords, related docs, and supersedes.
 - Mark stale or replaced docs as `deprecated` or `superseded`; do not silently delete historical docs unless explicitly asked.
 - Keep documentation technical, specific, and actionable.
@@ -310,7 +310,7 @@ When looking for relevant docs:
 
 When documentation work involves the central vault:
 
-1. For direct documentation commands, source `./.github-project.env` once—the sole committed project config source—and resolve the vault and exact project folder from `ANT_TEAM_DOCS_VAULT_PATH` and `ANT_TEAM_DOCS_PROJECT_PATH`. Do not prefix centralized helper commands with it.
+1. Resolve the vault and exact project folder from `AGENTS.md`'s `Project Configuration` table. Pass needed values as command environment variables; do not create an env file. Do not prefix centralized helper commands with values they already load.
 2. Confirm the destination is the project-specific folder, never the vault root.
 3. Inspect the matching template before editing; stop if none exists.
 4. Load `obsidian-markdown` for note authoring and link/property conventions.
@@ -321,4 +321,4 @@ When documentation work involves the central vault:
 
 ## Preferred Paths
 
-Use `ANT_TEAM_DOCS_PROJECT_PATH` from the sole committed `.github-project.env` config for all product, architecture, ADR, governance, lifecycle, and specification documents; source it once only when a direct command needs the value. Resolve to the current project folder under the central Obsidian vault. Do not create these documents in repository `docs/` or `.docs/`.
+Use `ANT_TEAM_DOCS_PROJECT_PATH` from the `Project Configuration` table in `AGENTS.md` for product, architecture, ADR, governance, lifecycle, and specification documents. Pass it explicitly to direct commands. Resolve to the current project folder under the central Obsidian vault. Do not create these documents in repository `docs/` or `.docs/`.

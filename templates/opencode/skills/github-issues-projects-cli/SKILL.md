@@ -28,17 +28,22 @@ Use `jq` to shape JSON outputs so the user gets the exact answer or exact mutati
 
 ## Repository Configuration
 
-Repository-specific defaults live in the sole committed project config source:
-
-`./.github-project.env`
-
-Centralized helpers load this file automatically. Source it once only when a direct shell command must expand an `ANT_TEAM_*` value:
+Repository-specific defaults are recorded in the `Project Configuration` table
+in `AGENTS.md`. Centralized helpers read this table automatically; direct
+commands receive needed values as explicit environment variables:
 
 ```bash
-source ./.github-project.env
+ANT_TEAM_GITHUB_OWNER='<owner from AGENTS.md>' \
+ANT_TEAM_GITHUB_REPO='<owner/repo from AGENTS.md>' \
+  "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" issue-list
 ```
 
-That file stores every config value with the `ANT_TEAM_` prefix (`ANT_TEAM_GITHUB_OWNER`, `ANT_TEAM_GITHUB_PROJECT_NUMBER`, `ANT_TEAM_GITHUB_PROJECT_ID`, `ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID`, `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_REVIEW_ID`, `ANT_TEAM_WORKTREE_ROOT`, `ANT_TEAM_DOCS_PROJECT_PATH`, and documentation routing exports), covering:
+These values use the `ANT_TEAM_` prefix (`ANT_TEAM_GITHUB_OWNER`,
+`ANT_TEAM_GITHUB_PROJECT_NUMBER`, `ANT_TEAM_GITHUB_PROJECT_ID`,
+`ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID`,
+`ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_REVIEW_ID`,
+`ANT_TEAM_WORKTREE_ROOT`, `ANT_TEAM_DOCS_PROJECT_PATH`, and documentation routing
+values), covering:
 
 - owner, repo, owner type
 - project number and project ID
@@ -46,11 +51,16 @@ That file stores every config value with the `ANT_TEAM_` prefix (`ANT_TEAM_GITHU
 - Workflow State option IDs (one `ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID` per canonical state; `<STATE>` is the canonical name uppercased with spaces and dashes mapped to underscores, e.g. `IN_PROGRESS`, `NEED_ATTENTIONS`)
 - the default `ANT_TEAM_WORKTREE_ROOT` and the `ANT_TEAM_DOCS_*` documentation routing exports
 
-Prefer centralized helpers for GitHub and worktree operations; source it only for direct `ANT_TEAM_*` variable access. The env is seeded and updated by project initialization itself (`"$ANT_TEAM_SCRIPTS/init-project.sh"` after `scripts/init-company.sh`; there is no standalone generator and no JSON config): existing values are preserved and missing keys are filled. The helper sources this file read-only — it never writes or edits it. The bundled `gh_project_helper.sh` sources the env as its sole local runtime config; `"$ANT_TEAM_SCRIPTS/gh_project_helper.sh"` is the thin centralized wrapper that invokes it (with `bash`, so mirror execute bits are never required). Its `create-task-branch ISSUE_ID [BASE_BRANCH] [BRANCH_NAME]` subcommand delegates to the centralized worktree helper.
+Prefer centralized helpers for GitHub and worktree operations. They read the
+AGENTS.md table and accept explicit `ANT_TEAM_*` environment overrides. Do not
+create or read the `AGENTS.md` Project Configuration table; `init-project` migrates its values into
+AGENTS.md and removes it. The bundled `gh_project_helper.sh` is invoked by the
+thin centralized wrapper at `"$ANT_TEAM_SCRIPTS/gh_project_helper.sh"` (with
+`bash`, so mirror execute bits are not required). Its `create-task-branch
+ISSUE_ID [BASE_BRANCH] [BRANCH_NAME] [WORKTREE_PATH]` subcommand delegates to
+the centralized worktree helper.
 
-The env file is intended to be committed to the repository because it stores shared GitHub collaboration metadata rather than secrets.
-
-Keep the JSON as the structured source of truth because GitHub project metadata often grows into structured mappings such as:
+Keep the AGENTS.md table as the structured source of truth for:
 
 - Workflow State name to option ID
 - field name to field ID
@@ -97,8 +107,8 @@ Do not guess field names, single-select option IDs, or project item IDs.
 
 Prefer commands in this order:
 
-1. the bundled helper for issue, milestone, SPEC allocation/lookup, PR/review, CI/testing, release, board/project query operations (`issue-create`, `issue-view`, `issue-list`, `issue-edit`, `issue-comment`, `issue-close`, `milestone-create`, `milestone-list`, `milestone-edit`, `milestone-close`, `spec-next`, `spec-view`, `pr-create`, `pr-view`, `pr-list`, `pr-comment`, `pr-close`, `pr-merge`, `pr-checks`, `pr-review-reply`, `run-list`, `run-view`, `workflow-list`, `workflow-run`, `release-create`, `release-list`, `release-view`, `release-edit`, `release-delete`, plus the board/project query family: `item-id`, `item-state`, `item-get`, `list-statuses`, `list-items`, `list-unassigned`, `project-list`, `project-view`, `project-field-list`, `set-status`, `set-status-id`, `next-status`, `add-issue`, `gh-item-edit`) — thin wrappers around the matching `gh` subcommands and `gh api` that resolve the target repository and board from `.github-project.env` so no `--repo` or owner has to be repeated
-2. `gh issue ...` directly when operating outside a repository with `.github-project.env`
+1. the bundled helper for issue, milestone, SPEC allocation/lookup, PR/review, CI/testing, release, board/project query operations (`issue-create`, `issue-view`, `issue-list`, `issue-edit`, `issue-comment`, `issue-close`, `milestone-create`, `milestone-list`, `milestone-edit`, `milestone-close`, `spec-next`, `spec-view`, `pr-create`, `pr-view`, `pr-list`, `pr-comment`, `pr-close`, `pr-merge`, `pr-checks`, `pr-review-reply`, `run-list`, `run-view`, `workflow-list`, `workflow-run`, `release-create`, `release-list`, `release-view`, `release-edit`, `release-delete`, plus the board/project query family: `item-id`, `item-state`, `item-get`, `list-statuses`, `list-items`, `list-unassigned`, `project-list`, `project-view`, `project-field-list`, `set-status`, `set-status-id`, `next-status`, `add-issue`, `gh-item-edit`) — thin wrappers around the matching `gh` subcommands and `gh api` that resolve the target repository and board from the `AGENTS.md` Project Configuration table or explicit `ANT_TEAM_*` environment values
+2. `gh issue ...` directly when operating outside a repository with no configured `AGENTS.md` table
 3. raw `gh project ...` only for board operations the helper does not cover (every board read the workflow uses — items, statuses, fields, project metadata — has a helper subcommand)
 4. `gh api graphql` when GitHub Projects v2 mutations or richer joins are needed
 5. `jq` to extract only the fields needed for the next step
@@ -110,8 +120,8 @@ Prefer structured output over human-formatted output:
 - use external `jq` for more involved transforms
 - the helper's `issue-view` and `issue-list` print curated collaboration JSON by default; `issue-view ISSUE --comments` returns the newest five comments as a JSON array. Use `--limit N` for a different count or `--all-comments` for the complete newest-first history. For non-comment views, pass `--json`, `--jq`, `--template`, or `--web` to control the shape yourself (all other flags pass straight through to `gh issue`)
 - for repeated GitHub Project operations, prefer the centralized wrapper `"$ANT_TEAM_SCRIPTS/gh_project_helper.sh"` (it routes to this skill's bundled engine and saves tokens by avoiding re-derived GraphQL details)
-- invoke centralized helpers directly: they read repo-local `ANT_TEAM_*` defaults from `.github-project.env` before asking the user again for owner or project number
-- source the env once only when a direct GitHub command needs its IDs; otherwise use the helper instead of rediscovering stable field IDs and option IDs
+- invoke centralized helpers directly: they read repo-local `ANT_TEAM_*` defaults from the `AGENTS.md` Project Configuration table before asking the user again for owner or project number
+- for direct GitHub commands, pass needed values from `AGENTS.md` explicitly
 
 ## Required Behavior
 
@@ -271,7 +281,7 @@ The curated board commands do not merely call the underlying CLI — they return
 - `item-id ISSUE_NUMBER` prints `{"item_id", "issue_number", "title", "url", "state"}` so the ID lookup doubles as a state check; a not-found issue exits non-zero. Item resolution by issue number is ambiguity-safe: when an issue was added to the board more than once, the lookup fails non-zero naming every duplicate item id instead of acting on an arbitrary one
 - `item-state ISSUE_NUMBER` is the read-only recovery command and prints `{"item_id", "issue_number", "title", "state", "url", "canonical_state"}`; a not-found issue exits non-zero
 - `item-get PROJECT_ITEM_ID` is the single-node verification read: it fetches ONE board item directly by its project item id (one `node(id:)` GraphQL query, no board-wide paging) and prints the same `{"item_id", "issue_number", "title", "state", "url", "canonical_state"}` contract as `item-state` — use it when you already hold the item id (from `list-items` output or a `gh-item-edit` follow-up). An unknown/deleted id or a non-issue-linked (draft) item exits non-zero naming the item id
-- `list-statuses` resolves env-first: canonical Workflow State option IDs pinned in `.github-project.env` print by canonical name with no remote call (canonical states without a pin are noted on stderr); with no pins it falls back to remote `field-list` option names. A result that still resolves to zero statuses exits non-zero with guidance — never a silent empty success
+- `list-statuses` resolves env-first: canonical Workflow State option IDs pinned in the `AGENTS.md` Project Configuration table print by canonical name with no remote call (canonical states without a pin are noted on stderr); with no pins it falls back to remote `field-list` option names. A result that still resolves to zero statuses exits non-zero with guidance — never a silent empty success
 
 Workflow State semantics in board queries (founder-confirmed 2026-08-23):
 
@@ -343,7 +353,7 @@ The state argument is a CANONICAL state name; the helper resolves it to its opti
 "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" list-unassigned
 ```
 
-All helper commands are env-only: owner, project number, and repository resolve from `.github-project.env`; there are no positional owner/project arguments (the project metadata family takes an optional `--owner` flag instead). To list repo issues instead of board items:
+All helper commands resolve owner, project number, and repository from the `AGENTS.md` Project Configuration table or explicit `ANT_TEAM_*` environment values; there are no positional owner/project arguments (the project metadata family takes an optional `--owner` flag instead). To list repo issues instead of board items:
 
 ```bash
 "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" issue-list --label blocked --state open
@@ -367,12 +377,12 @@ Preferred shortcut:
 "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" set-status ISSUE_NUMBER "In Review"
 ```
 
-The helper resolves the Workflow State field and option IDs from `.github-project.env` (its sole local runtime config), then from the remote board by exact option name. It never creates or renames remote options; if a canonical name has no matching remote option, it fails with guidance instead of mutating the board. When stable IDs are already stored in `.github-project.env`, prefer `gh project item-edit` over raw GraphQL because it uses fewer tokens and matches the installed CLI behavior better.
+The helper resolves the Workflow State field and option IDs from the `AGENTS.md` Project Configuration table or explicit `ANT_TEAM_*` environment values, then from the remote board by exact option name. It never creates or renames remote options; if a canonical name has no matching remote option, it fails with guidance instead of mutating the board. When stable IDs are already known, pass them through the environment or the `AGENTS.md` Project Configuration table; prefer `gh project item-edit` over raw GraphQL because it uses fewer tokens and matches the installed CLI behavior better.
 
 Important:
 
 - board and project reads go through the helper's query subcommands (`list-items`, `list-unassigned`, `item-id`, `item-state`, `item-get`, `list-statuses`, `project-list`, `project-view`, `project-field-list`) — they already join assignees and Workflow State option ids, and every item read/lookup follows cursor pagination through the shared engine
-- the underlying item-edit mutation does not accept `--owner` and requires `--project-id`; the helper's `set-status`/`set-status-id` resolve both from `.github-project.env`
+- the underlying item-edit mutation does not accept `--owner` and requires `--project-id`; the helper's `set-status`/`set-status-id` resolve both from the `AGENTS.md` Project Configuration table or explicit environment values
 - `set-status`, `set-status-id`, and `next-status` accept an optional trailing `[owner_type]` positional — `org` (default) or `user` for personal-projects boards; when omitted it resolves from `ANT_TEAM_GITHUB_OWNER_TYPE`
 - `next-status ISSUE_NUMBER CURRENT NEXT` is the guarded transition: it first verifies (by option id, so a legacy remote display name cannot fool it) that the item currently sits in CURRENT; if the precondition fails it exits non-zero with the actual board state and performs no mutation
 
@@ -444,7 +454,7 @@ Use:
   --body-file /tmp/pr.md
 ```
 
-The first positional is the required title; every other flag passes straight through to the underlying PR-create command. The helper resolves the repository from `.github-project.env` (`ANT_TEAM_GITHUB_REPO`); a pass-through `--repo` flag cannot override it. Prefer `--body-file` so the PR includes task link, summary, verification, and review notes.
+The first positional is the required title; every other flag passes straight through to the underlying PR-create command. The helper resolves the repository from the `AGENTS.md` Project Configuration table or `ANT_TEAM_GITHUB_REPO` from the environment; a pass-through `--repo` flag cannot override it. Prefer `--body-file` so the PR includes task link, summary, verification, and review notes.
 
 Related PR operations:
 
@@ -570,9 +580,7 @@ Read [references/command-patterns.md](./references/command-patterns.md) whenever
 - release operations
 - reporting filters
 
-Use [scripts/gh_project_helper.sh](./scripts/gh_project_helper.sh) (the bundled engine; `"$ANT_TEAM_SCRIPTS/gh_project_helper.sh"` is its thin centralized wrapper) whenever the user asks for repeated GitHub Project, issue, or milestone operations and the goal is to minimize prompt tokens, avoid repeating raw GraphQL mutations, and keep the repository resolved from `.github-project.env`.
-
-If the repository is being bootstrapped, recommend creating `.github-project.env` during project initialization so future GitHub issue and project workflows work with minimal prompt overhead.
+Use [scripts/gh_project_helper.sh](./scripts/gh_project_helper.sh) (the bundled engine; `"$ANT_TEAM_SCRIPTS/gh_project_helper.sh"` is its thin centralized wrapper) whenever the user asks for repeated GitHub Project, issue, or milestone operations and the goal is to minimize prompt tokens and avoid repeating raw GraphQL mutations. The helper reads the AGENTS.md table. Do not recommend creating an env file during project initialization.
 
 ## Examples
 

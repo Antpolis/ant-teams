@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-CONFIG_ENV_FILE="$REPO_ROOT/.github-project.env"
+CONFIG_AGENTS_FILE="$PWD/AGENTS.md"
+[[ -f "$CONFIG_AGENTS_FILE" ]] || CONFIG_AGENTS_FILE="$REPO_ROOT/AGENTS.md"
 
 # Canonical board field. The legacy "Status" field (Todo/In Progress/Done) is
 # no longer targeted by this helper.
@@ -136,15 +137,15 @@ Notes:
   - item-state <issue_number> is the read-only recovery command: it prints
     {item_id, issue_number, title, state, url, canonical_state} where
     canonical_state is reverse-mapped from the item's option id against
-    the env-pinned canonical option IDs (null when the option id is
+    the table-pinned canonical option IDs (null when the option id is
     unknown locally). Run it after any failed or interrupted status
     mutation to see where the item actually sits; it never mutates
-  - list-statuses resolves env-first: canonical Workflow State option IDs
-    pinned in .github-project.env are printed by canonical name with NO
+  - list-statuses resolves table-first: canonical Workflow State option IDs
+    pinned in AGENTS.md are printed by canonical name with NO
     remote call (canonical states without an env pin are noted on
     stderr); only when nothing is pinned does it fall back to remote
     field-list discovery by exact field name. A result that still
-    resolves to zero statuses (no env pins and no remote Workflow State
+    resolves to zero statuses (no table entries and no remote Workflow State
     field/options) is a LOUD non-zero failure with guidance — never a
     silent empty success
   - verified + idempotent status mutations: set-status, set-status-id, and
@@ -196,20 +197,18 @@ Notes:
   - canonical state model: Open -> Backlog -> Ready -> In Progress -> In Review
     -> Ready to Merge -> Done; exceptions: Need attentions (founder-only) and
     Blocked
-  - runtime config resolution: .github-project.env (ANT_TEAM_* exports) is
-    the sole project config source; it is seeded and updated by
-    init-project ("$ANT_TEAM_SCRIPTS/init-project.sh" after
-    scripts/init-company.sh). Legacy unprefixed env names (OWNER,
+  - runtime config resolution: AGENTS.md Project Configuration table is
+    the sole project config source. Legacy unprefixed env names (OWNER,
     PROJECT_NUMBER, ...) are a last-resort fallback
-  - option IDs are resolved from the env config first, then from the remote
+  - option IDs are resolved from the AGENTS.md table first, then from the remote
     board by exact option name
   - this helper never mutates remote board option names; renaming a remote
     option (e.g. legacy "Inbox" -> "Open", "Shaping" -> "Backlog") requires
     explicit founder-approved handling. After such a rename, update the
-    .github-project.env option IDs with the verified remote IDs
+    AGENTS.md Project Configuration table option IDs with the verified remote IDs
   - issue-* wrap gh issue and milestone-* wrap the REST milestones API via
     gh api. The target repository always resolves from
-    .github-project.env (ANT_TEAM_GITHUB_REPO, legacy REPO fallback) and
+    AGENTS.md (ANT_TEAM_GITHUB_REPO, legacy REPO fallback) and
     is never a positional argument; a pass-through --repo flag cannot
     override it
   - pr-* wrap gh pr with the same env-only repo contract as issue-*;
@@ -259,20 +258,20 @@ Notes:
 EOF
 }
 
-# Source the project env when present. The repository-root file is the
-# normal project config; an exact current-directory .github-project.env is
-# loaded last so an active worktree can explicitly override it. This keeps
-# helper invocations self-contained: callers do not need `source ... &&`.
+# Read the project configuration table without evaluating markdown as shell.
+# Explicit environment values override the repository table.
 load_config() {
-  local cwd_config="$PWD/.github-project.env"
-  if [[ -f "$CONFIG_ENV_FILE" ]]; then
-    # shellcheck disable=SC1090
-    source "$CONFIG_ENV_FILE"
-  fi
-  if [[ "$cwd_config" != "$CONFIG_ENV_FILE" && -f "$cwd_config" ]]; then
-    # shellcheck disable=SC1090
-    source "$cwd_config"
-  fi
+  local line key value
+  [[ -f "$CONFIG_AGENTS_FILE" ]] || return 0
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^[[:space:]]*\|[[:space:]]*\`(ANT_TEAM_[A-Z0-9_]+)\`[[:space:]]*\|[[:space:]]*\`?([^|]*)\`?[[:space:]]*\|[[:space:]]*$ ]]; then
+      key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+      value="${value#\`}"; value="${value%\`}"
+      [[ "$value" == "Not configured" ]] && continue
+      [[ -n "${!key:-}" ]] || printf -v "$key" '%s' "$value"
+      export "$key"
+    fi
+  done < "$CONFIG_AGENTS_FILE"
 }
 
 require_value() {
@@ -281,7 +280,7 @@ require_value() {
 
   if [[ -z "$value" ]]; then
     echo "Missing required value: $name" >&2
-    echo "Pass it explicitly or set it in $CONFIG_ENV_FILE" >&2
+    echo "Pass it explicitly or configure it in $CONFIG_AGENTS_FILE" >&2
     exit 1
   fi
 }
@@ -306,7 +305,7 @@ validate_board_status_args() {
 }
 
 # Config resolution: explicit argument -> ANT_TEAM_* export from
-# .github-project.env (the sole project config source) -> legacy unprefixed
+# AGENTS.md table (the sole project config source) -> legacy unprefixed
 # env name. Remote discovery happens at the call sites when all three are
 # empty.
 resolve_owner() {
@@ -343,7 +342,7 @@ resolve_owner_type() {
 }
 
 # Target repository for issue-* and milestone-* subcommands. Resolution
-# order: ANT_TEAM_GITHUB_REPO export from .github-project.env (the sole
+# order: ANT_TEAM_GITHUB_REPO from the AGENTS.md table (the sole
 # project config source) -> legacy unprefixed REPO. Never a positional
 # argument.
 resolve_repo() {
@@ -360,7 +359,7 @@ require_repo() {
   local repo="$1"
   if [[ -z "$repo" ]]; then
     echo "Missing required value: ANT_TEAM_GITHUB_REPO" >&2
-    echo "Set it in $CONFIG_ENV_FILE (issue and milestone subcommands take no repo argument)" >&2
+    echo "Set it in $CONFIG_AGENTS_FILE or pass it explicitly (issue and milestone subcommands take no repo argument)" >&2
     exit 1
   fi
 }
@@ -457,7 +456,7 @@ gh_read() {
 }
 
 # Workflow State option names, resolved env-first: canonical option IDs
-# pinned in .github-project.env are the actionable statuses and print by
+# pinned in AGENTS.md are the actionable statuses and print by
 # canonical name with no remote call; remote field-list discovery by exact
 # field name is the fallback when nothing is pinned. A result that still
 # resolves to zero statuses is a LOUD failure — never a silent empty
@@ -478,7 +477,7 @@ list_statuses() {
 
   if [[ -n "$have_pinned" ]]; then
     if [[ "${#unpinned[@]}" -gt 0 ]]; then
-      echo "note: no env option ID pinned for: ${unpinned[*]} — set ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID in $CONFIG_ENV_FILE or inspect remote options with project-field-list" >&2
+      echo "note: no option ID pinned for: ${unpinned[*]} — set ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID in $CONFIG_AGENTS_FILE or inspect remote options with project-field-list" >&2
     fi
     return 0
   fi
@@ -490,8 +489,8 @@ list_statuses() {
       | .options[]
       | .name')" || exit $?
   if [[ -z "$names" ]]; then
-    echo "Could not resolve any Workflow State option: no env option IDs are pinned and remote field-list returned no '$CANONICAL_FIELD_NAME' options." >&2
-    echo "Pin the verified field/option IDs in $CONFIG_ENV_FILE (ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID, ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID) or inspect the board with project-field-list." >&2
+    echo "Could not resolve any Workflow State option: no table option IDs are pinned and remote field-list returned no '$CANONICAL_FIELD_NAME' options." >&2
+    echo "Pin the verified field/option IDs in $CONFIG_AGENTS_FILE (ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID, ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID) or inspect the board with project-field-list." >&2
     exit 1
   fi
   printf '%s\n' "$names"
@@ -802,7 +801,7 @@ unresolved_state_error() {
   echo "(e.g. 'Inbox' instead of 'Open', 'Shaping' instead of 'Backlog')." >&2
   echo "This helper never renames remote board options. Either pass the exact" >&2
   echo "remote option name, or rename the option in GitHub with explicit" >&2
-  echo "founder approval and then record the verified IDs in .github-project.env." >&2
+  echo "founder approval and then record the verified IDs in AGENTS.md." >&2
   exit 1
 }
 
@@ -1686,7 +1685,7 @@ require_project_query_owner() {
   local owner="$1" cmd_name="$2"
   if [[ -z "$owner" ]]; then
     echo "Missing required value: owner for $cmd_name" >&2
-    echo "Pass --owner OWNER explicitly or set ANT_TEAM_GITHUB_OWNER in $CONFIG_ENV_FILE" >&2
+    echo "Pass --owner OWNER explicitly or set ANT_TEAM_GITHUB_OWNER in $CONFIG_AGENTS_FILE" >&2
     exit 1
   fi
 }

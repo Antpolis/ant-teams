@@ -1,6 +1,6 @@
 # GitHub Issues And Projects Command Patterns
 
-Adapt these patterns to the current repo, owner, project number, and field names. Prefer the bundled helper (which resolves the repository from `.github-project.env`) over hand-written `--repo` flags whenever it is available.
+Adapt these patterns to the current repo, owner, project number, and field names. Prefer the bundled helper (which resolves the repository from the `AGENTS.md` Project Configuration table or explicit environment values) over hand-written `--repo` flags whenever it is available.
 
 For repeated GitHub issue, milestone, project, PR/review, CI/testing, or release actions, prefer the bundled helper:
 
@@ -8,7 +8,7 @@ For repeated GitHub issue, milestone, project, PR/review, CI/testing, or release
 "$ANT_TEAM_SCRIPTS/gh_project_helper.sh"
 ```
 
-That keeps prompts smaller, keeps the repository resolved from the env, and avoids repeating the same `gh api graphql` mutation shapes. Raw `gh` commands remain a fallback only for operations the helper does not cover (for example operating outside a repository with `.github-project.env`).
+That keeps prompts smaller, keeps the repository resolved from config, and avoids repeating the same `gh api graphql` mutation shapes. Raw `gh` commands remain a fallback only for operations the helper does not cover.
 
 Important:
 
@@ -16,51 +16,32 @@ Important:
 - board status updates require the project item ID
 - in this repository workflow, issues are usually auto-linked to the project, so manual linking is a fallback rather than the default
 
-Store repo defaults in the sole committed project config source:
-
-`./.github-project.env`
-
-Centralized helpers load it automatically. Source it once only for a direct command that expands an `ANT_TEAM_*` value:
+Read repository defaults from the `Project Configuration` table in `AGENTS.md`.
+Centralized helpers parse that table automatically; direct commands receive
+needed values as explicit environment variables:
 
 ```bash
-source ./.github-project.env
-# exports ANT_TEAM_GITHUB_OWNER, ANT_TEAM_GITHUB_PROJECT_NUMBER,
-# ANT_TEAM_GITHUB_PROJECT_ID, ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID,
-# ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_<STATE>_ID, ...
+ANT_TEAM_GITHUB_OWNER='<owner from AGENTS.md>' \
+ANT_TEAM_GITHUB_REPO='<owner/repo from AGENTS.md>' \
+  "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" issue-list
 ```
 
-`.github-project.env` is seeded and updated by project initialization itself (`"$ANT_TEAM_SCRIPTS/init-project.sh"` after `scripts/init-company.sh`; there is no standalone generator and no JSON config): existing values are preserved and missing keys are filled. Edit values directly when verified remote IDs change; the bundled `gh_project_helper.sh` sources the env as its sole local runtime config.
+Project configuration belongs in the `AGENTS.md` table. Never create or source a
+project env file.
 
-Example `.github-project.env`:
+Example helper call using values from `AGENTS.md`:
 
 ```bash
-cat > ./.github-project.env <<'EOF'
-# Project runtime configuration (ANT_TEAM_* exports) — the sole committed project config source.
-# Seeded and updated by init-project: existing values are preserved, missing keys are filled.
-# Edit values directly; re-running init-project never overwrites a value already set here.
-# Safe to commit: shared project metadata only, no secrets.
-
-export ANT_TEAM_GITHUB_OWNER='your-github-owner'
-export ANT_TEAM_GITHUB_OWNER_TYPE='org'
-export ANT_TEAM_GITHUB_REPO='your-github-owner/your-repo'
-export ANT_TEAM_GITHUB_PROJECT_NUMBER='1'
-export ANT_TEAM_GITHUB_PROJECT_ID='PVT_kwDOEXAMPLE'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID='workflow-state-field-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_OPEN_ID='open-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BACKLOG_ID='backlog-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_NEED_ATTENTIONS_ID='need-attentions-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_ID='ready-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_PROGRESS_ID='in-progress-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_REVIEW_ID='in-review-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_TO_MERGE_ID='ready-to-merge-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BLOCKED_ID='blocked-option-id'
-export ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_DONE_ID='done-option-id'
-EOF
+ANT_TEAM_GITHUB_OWNER='your-github-owner' \
+ANT_TEAM_GITHUB_REPO='your-github-owner/your-repo' \
+ANT_TEAM_GITHUB_PROJECT_NUMBER='1' \
+  "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" issue-list
 ```
 
-This file is safe to commit if it only contains shared repository metadata and no secrets.
+The `Project Configuration` table in `AGENTS.md` is safe to commit when it contains
+shared repository metadata only and no secrets.
 
-Use the sourced env IDs for stable project metadata whenever possible. This avoids spending tokens rediscovering:
+Use the verified configuration values for stable project metadata whenever possible. This avoids spending tokens rediscovering:
 
 - project ID
 - Workflow State field and option IDs (the only board field this workflow drives)
@@ -78,7 +59,7 @@ gh repo view OWNER/REPO --json nameWithOwner,defaultBranchRef,url
 
 ## Issues
 
-Prefer the bundled helper for issue operations; it resolves the repository from `.github-project.env` (`ANT_TEAM_GITHUB_REPO`), so no `--repo` is repeated. Use raw `gh issue --repo OWNER/REPO` only outside a repository with `.github-project.env`.
+Prefer the bundled helper for issue operations; it resolves the repository from the `AGENTS.md` Project Configuration table or `ANT_TEAM_GITHUB_REPO` from the environment, so no `--repo` is repeated. Use raw `gh issue --repo OWNER/REPO` only when the helper is unavailable or does not cover the operation.
 
 Create a task issue:
 
@@ -316,7 +297,7 @@ List items for any one status:
 "$ANT_TEAM_SCRIPTS/gh_project_helper.sh" list-items "In Review"
 ```
 
-All helper commands are env-only: owner, project number, and repository always resolve from `.github-project.env` (`ANT_TEAM_GITHUB_OWNER`, `ANT_TEAM_GITHUB_PROJECT_NUMBER`, `ANT_TEAM_GITHUB_REPO`); there are no positional owner/project arguments — the project metadata family (`project-list`/`project-view`/`project-field-list`) takes an optional `--owner` flag instead (flag → env → legacy fallback, never positional). To target a different board for the item commands, point the helper at a directory whose `.github-project.env` carries those values.
+All helper commands resolve owner, project number, and repository from the `AGENTS.md` Project Configuration table or explicit `ANT_TEAM_*` environment values; there are no positional owner/project arguments — the project metadata family (`project-list`/`project-view`/`project-field-list`) takes an optional `--owner` flag instead (flag → configured value → legacy fallback, never positional). To target a different board for the item commands, pass its verified values explicitly.
 
 ## GraphQL Lookup Patterns
 
@@ -423,7 +404,7 @@ When the owner is a user rather than an organization, use `user` instead of `org
 
 ## Pull Requests
 
-Prefer the bundled helper for PR operations; it resolves the repository from `.github-project.env` (`ANT_TEAM_GITHUB_REPO`), so no `--repo` is repeated. Use the raw `gh` PR commands only outside a repository with `.github-project.env`.
+Prefer the bundled helper for PR operations; it resolves the repository from the `AGENTS.md` Project Configuration table or `ANT_TEAM_GITHUB_REPO` from the environment, so no `--repo` is repeated. Use raw `gh` PR commands when the helper is unavailable or does not cover the operation.
 
 Create a PR when the issue is ready for review:
 

@@ -160,7 +160,7 @@ When raising a concern about separation, name the two concerns that are mixed an
 
 Check placement against documented project boundaries and existing patterns. Cite a documented violation when blocking; convention-based preferences alone are suggestions.
 
-Before judging placement, read the central Obsidian project architecture documents under `ANT_TEAM_DOCS_PROJECT_PATH`; source `./.github-project.env` once only if a direct command needs that variable. The project-defined structure takes precedence over generic language conventions. Do not apply Java, .NET, or TypeScript defaults if the project has its own documented layer definitions.
+Before judging placement, read the central Obsidian project architecture documents under `ANT_TEAM_DOCS_PROJECT_PATH`, resolved from the `Project Configuration` table in `AGENTS.md`. Pass the value explicitly to direct commands. The project-defined structure takes precedence over generic language conventions. Do not apply Java, .NET, or TypeScript defaults if the project has its own documented layer definitions.
 
 If no project-specific architecture document covers the placement question, fall back to language conventions as a secondary guide:
 

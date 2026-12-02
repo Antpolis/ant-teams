@@ -8,6 +8,7 @@
 #   DM-2.2  sections use H2 headings only (reject H1 and H3+)
 #   DM-2.3  no empty H2 section (heading with no body before next heading / EOF)
 #   DM-2.4  `## Local Configuration Files` section is present
+#   DM-2.5  `## Project Configuration` section is present
 #   AC-T8-006  every path listed in `## Local Configuration Files` exists
 #   AC-T8-004  no placeholder text (TODO, fill this in, your-project-name, TBD)
 #
@@ -53,6 +54,7 @@ Checks the DM-2 structural contract for AGENTS.md:
   - Sections use H2 headings only (DM-2.2)
   - No empty H2 sections (DM-2.3)
   - `## Local Configuration Files` section is present (DM-2.4)
+  - `## Project Configuration` section is present (DM-2.5)
   - Every path listed in Local Configuration Files exists on disk (AC-T8-006)
   - No placeholder text: TODO, fill this in, your-project-name, TBD (AC-T8-004)
 
@@ -187,6 +189,12 @@ if grep -Eq '^## Local Configuration Files[[:space:]]*$' "$agents_file"; then
   pass "DM-2.4: '## Local Configuration Files' section is present"
 else
   fail "DM-2.4: required '## Local Configuration Files' section is missing"
+fi
+
+if grep -Eq '^## Project Configuration[[:space:]]*$' "$agents_file"; then
+  pass "DM-2.5: '## Project Configuration' section is present"
+else
+  fail "DM-2.5: required '## Project Configuration' section is missing"
 fi
 
 # --- AC-T8-006: every path listed in Local Configuration Files exists --------

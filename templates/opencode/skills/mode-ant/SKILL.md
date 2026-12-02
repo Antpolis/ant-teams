@@ -56,7 +56,7 @@ Load the applicable principles, not the entire index:
 - Product and decisions: `principle-understand-the-outcome`, `principle-challenge-and-validate-assumptions`, `principle-reconsider-the-design`.
 - Scope and execution: `principle-simplify-before-adding`, `principle-shape-verifiable-tasks`, `principle-outcome-oriented-execution`, `principle-defer-only-when-safe`, `principle-make-state-changes-evidence-based`.
 - Development style and architecture: `principle-development-hygiene`.
-- Design and implementation: `principle-design-code-for-readers`, `principle-model-valid-states`, `principle-validate-boundaries`, `principle-change-existing-code-safely`, `principle-make-retries-safe`, `principle-separate-shared-state`.
+- Design and implementation: `principle-model-valid-states`, `principle-validate-boundaries`, `principle-change-existing-code-safely`, `principle-make-retries-safe`, `principle-separate-shared-state`.
 - Diagnosis and verification: `principle-root-cause-analysis`, `principle-prove-the-outcome`, `principle-review-by-impact`, `principle-encode-lessons-in-checks`, `principle-build-useful-leverage`.
 - Collaboration and communication: `principle-concise-actionable-communication`, `principle-write-for-the-audience`, `principle-protect-context`, `principle-preserve-work-continuity`, `principle-break-unproductive-loops`.
 - Blockers: `principle-blocker-resolution` for identifying, investigating, and resolving blockers through compliant options or routing decisions to the appropriate owner.

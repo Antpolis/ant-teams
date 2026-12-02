@@ -4,7 +4,7 @@ Use when a delegated task depends on another agent's work or on decisions made i
 
 ## Session context before GitHub artifacts exist
 
-Ant creates or reuses exactly one local session note for the root conversation before the first delegation, including early `new-spec` shaping before any SPEC, milestone, or issue exists. Resolve `ANT_TEAM_DOCS_PROJECT_PATH` from `.github-project.env` and use `$ANT_TEAM_DOCS_PROJECT_PATH/session-context/ctx-<uuid-v4>.md`. Generate a UUID-v4-strength ID, check for a path collision before creation, and retain that exact ID and path throughout the conversation. Do not create a file per handoff or a global current-session pointer.
+Ant creates or reuses exactly one local session note for the root conversation before the first delegation, including early `new-spec` shaping before any SPEC, milestone, or issue exists. Resolve `ANT_TEAM_DOCS_PROJECT_PATH` from the `Project Configuration` table in `AGENTS.md`; use `$ANT_TEAM_DOCS_PROJECT_PATH/session-context/ctx-<uuid-v4>.md`. Generate a UUID-v4-strength ID, check for a path collision before creation, and retain that exact ID and path throughout the conversation. Do not create a file per handoff or a global current-session pointer.
 
 Keep the note concise and current:
 

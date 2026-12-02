@@ -1,13 +1,13 @@
 ---
 name: project-initialization
-description: Establish an evidence-based delivery baseline for an existing repository. Use after init-project configures runtime routing, when agents must inspect the codebase and Git history, document the project and current architecture in the central Obsidian vault, and explain how future agents should navigate the project.
+description: Establish an evidence-based delivery baseline for an existing repository. Use after init-project records project configuration and repository guidance in AGENTS.md, when agents must inspect the codebase and Git history, document the project and current architecture in the central Obsidian vault, and explain how future agents should navigate the project.
 ---
 
 # Project Initialization
 
 ## Boundary
 
-The native `init-project` skill owns initialization. It runs the deterministic `$ANT_TEAM_SCRIPTS/init-project.sh` engine (env setup, helper access, minimal `AGENTS.md` baseline) and then tailors `AGENTS.md` from repository evidence with founder confirmation. That skill does **not** write durable architecture documentation.
+The native `init-project` skill owns initialization. It drafts or tailors `AGENTS.md` using repository evidence and founder confirmation, including the canonical plain-text `Project Configuration` table. It migrates any remaining legacy project configuration into that table and removes the old file after successful verification. It does **not** write durable architecture documentation.
 
 Use this skill for the durable vault documentation pass after `init-project` completes. GitHub remains the operational collaboration record; create or update Obsidian notes only for durable project understanding.
 
@@ -18,7 +18,7 @@ Before writing, inspect:
 1. README, existing specs, architecture, ADR, and governance notes.
 2. Repository structure, manifests, source roots, tests, CI, deployment files, and `.opencode` guidance.
 3. Git remote, default branch, recent commits, tags, and existing decisions.
-4. `.github-project.env` for the configured `ANT_TEAM_DOCS_PROJECT_PATH`.
+4. The `Project Configuration` section in `AGENTS.md` for the configured `ANT_TEAM_DOCS_PROJECT_PATH`. If legacy project configuration remains, finish migrating it before proceeding.
 
 Separate observed facts, documented decisions, and unresolved questions. Do not infer an ADR merely from code structure.
 
@@ -40,8 +40,8 @@ The project overview must tell future agents:
 1. Start from the assigned GitHub issue and its `Durable Context` URLs.
 2. Treat linked SPEC, ARCH, ADR, GOV, and runbook notes as durable authority.
 3. Use GitHub for handoffs, blockers, review, approval, and task state.
-4. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly; it loads `.github-project.env` itself.
-5. Source `.github-project.env` only when a direct command must expand an `ANT_TEAM_*` variable.
+4. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly; it reads project values from `AGENTS.md`.
+5. Read direct-command values from `AGENTS.md` and pass them explicitly; never create a project env file.
 
 ## Writing Rules
 

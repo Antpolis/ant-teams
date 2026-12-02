@@ -36,7 +36,7 @@ A loop-breaker, founder escalation, or hard blocker remains actionable in GitHub
 
 ## Location
 
-When a direct documentation command must expand the configured project path, source `./.github-project.env` once in that command or shell session; centralized helpers already load it themselves. Store qualifying durable documentation in the existing project folder using its established naming and template conventions. Do not create a per-task communication-event mirror or Obsidian issue vault; the scoped exception is the orchestrator-assigned local `$ANT_TEAM_DOCS_PROJECT_PATH/session-context/<session_id>.md` note (GOV-001), which is a session-scoped context tier, never committed to the durable documentation repo, and never authoritative for Workflow State, PR approval, merge, task ownership, blockers, or closure.
+When a direct documentation command needs the configured project path, read `ANT_TEAM_DOCS_PROJECT_PATH` from the `Project Configuration` table in `AGENTS.md`, then pass it as a command environment variable. Do not create an env file to expand it. Store qualifying durable documentation in the existing project folder using its established naming and template conventions. Do not create a per-task communication-event mirror or Obsidian issue vault; the scoped exception is the orchestrator-assigned local `$ANT_TEAM_DOCS_PROJECT_PATH/session-context/<session_id>.md` note (GOV-001), which is a session-scoped context tier, never committed to the durable documentation repo, and never authoritative for Workflow State, PR approval, merge, task ownership, blockers, or closure.
 
 
 ## Routine GitHub handoff format

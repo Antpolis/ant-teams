@@ -9,7 +9,7 @@
 # stable description are still listed with a generic note so new helpers stay
 # visible until this table is updated.
 #
-# This helper deliberately does NOT source .github-project.env: it must work
+# This helper deliberately does NOT read project configuration: it must work
 # (or fail with a clear message) from any directory using only the installed
 # team tooling, before any project env is loaded.
 #
@@ -54,7 +54,7 @@ describe_script() {
       printf 'Centralized entry for the GitHub Projects helper engine: issue, milestone, and project-board operations via gh.'
       ;;
     init-project.sh)
-      printf 'Project initialization engine: seeds/updates .github-project.env, minimal runtime config, required skills copy, and AGENTS.md generation.'
+      printf 'Project initialization engine: migrates legacy project config into AGENTS.md, installs minimal runtime config and required skills.'
       ;;
 
     validate-agents-md.sh)

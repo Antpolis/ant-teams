@@ -4,8 +4,7 @@
 #
 # Tooling-path contract (founder-approved 2026-08): the engine lives in
 # templates/scripts/ and is installed by scripts/init-company.sh to
-# ~/.agents/scripts/init-project.sh, with its support assets in the sibling
-# init-project/ directory (github-project.env.template).
+# ~/.agents/scripts/init-project.sh, with its operational dependencies in sibling skill directories.
 # The project-initialization skill wrapper was removed; the repo entry is the
 # thin delegator scripts/init-project.sh → "$ANT_TEAM_SCRIPTS/init-project.sh".
 #
@@ -16,10 +15,9 @@
 # header, DM-2.2 H2 sections, empty sections omitted (DM-2.3), "Local
 # Configuration Files" always present, and pre-existing-file handling with
 # overwrite/merge/skip + .bak.<ts> backup on --force (FR-5.5 / ERR-3.2).
-# Env-only configuration contract (founder-confirmed 2026-08): the initializer
-# seeds and updates `.github-project.env` (ANT_TEAM_* exports) directly — it is
-# the sole committed project config source. There is no JSON config and no
-# JSON import/removal path.
+# Project config contract: AGENTS.md contains the plain-text Project
+# Configuration table. Legacy .github-project.env files are parsed literally,
+# migrated into that table, then removed after successful verification.
 # T6 (issue #7): observability prefixes wired through every emit path (OBS-1),
 # true no-write --dry-run (OBS-2), pre-flight validation (ERR-1), atomic
 # write-temp-then-rename for every generated file (ERR-2.1), trap-based temp
@@ -122,8 +120,8 @@ env-var resolution, and full CLI-2 flag surface. T3 (issue #4) adds AGENTS.md
 generation. T6 (issue #7) wires structured observability prefixes, true
 no-write --dry-run, pre-flight validation, atomic writes, trap-based temp
 cleanup, and content-level idempotency (--force reruns with identical inputs
-are no-ops). The env-only configuration contract (2026-08) makes
-.github-project.env the sole committed project config source.
+are no-ops). Project configuration is stored in AGENTS.md; legacy
+.github-project.env files are migrated and removed.
 
 Mode (CLI-2.2):
   --interactive       Force interactive mode (prompts for AGENTS.md shaping).
@@ -146,7 +144,7 @@ Repository identity (FR-4.1):
                               fetched (SEC-1.3).
 
 GitHub Project (FR-4.1):
-  --github-owner OWNER        GitHub owner recorded in .github-project.env.
+  --github-owner OWNER        GitHub owner recorded in AGENTS.md.
   --github-project-number N   GitHub Project number (positive integer; e.g. 9).
 
 AGENTS.md shaping inputs (FR-4.1):
@@ -213,7 +211,6 @@ expand_path() {
 #   2. the sibling managed skills root contains every required skill
 #      (github-issues-projects-cli, do-tasks)
 #   3. jq is on PATH — required by ensure_opencode_config (strict JSON gate)
-#      and ensure_project_runtime_env (env seed/update) (OBS-3.2)
 #   4. coreutils cp/mkdir/cat/rm/mktemp are on PATH
 #
 # The .git/ existence check (NOT `git rev-parse`) is deliberate: the init
@@ -253,12 +250,11 @@ run_preflight() {
     fi
   done
 
-  # ERR-1.1 item 3: jq on PATH — required by ensure_opencode_config (strict
-  # JSON gate) and ensure_project_runtime_env (env seed/update).
+  # ERR-1.1 item 3: jq on PATH — required by ensure_opencode_config's strict
+  # JSON validation.
   if ! command -v jq >/dev/null 2>&1; then
     echo "[error] jq is required but was not found on PATH." >&2
-    echo "[error] jq is used by ensure_opencode_config (strict JSON validation)" >&2
-    echo "[error] and ensure_project_runtime_env (env seed/update) (OBS-3.2)." >&2
+    echo "[error] jq is used by ensure_opencode_config (strict JSON validation) (OBS-3.2)." >&2
     echo "[error] Install jq and re-run." >&2
     exit 1
   fi
@@ -549,8 +545,7 @@ ensure_opencode_config() {
 # T6 (issue #7) / ERR-2.1 atomic write helper. Writes CONTENT to TARGET via a
 # temp file in the SAME directory (same-filesystem atomic rename), then mv -f.
 # The temp path is registered with the EXIT trap so an interrupt between write
-# and rename is cleaned up (ERR-2.3). Used for opencode.json, .github-project.env,
-# and AGENTS.md writes so every generated file shares the same atomic guarantee.
+# and rename is cleaned up (ERR-2.3). Used for opencode.json and AGENTS.md.
 write_file_atomic() {
   local target="$1"
   local content="$2"
@@ -734,292 +729,107 @@ copy_required_skills() {
   fi
 }
 
-# --- Env-only project runtime configuration -------------------------------------
-# Founder-confirmed contract (2026-08): `.github-project.env` (ANT_TEAM_* shell
-# exports) is the SOLE committed project config source. The initializer seeds
-# and updates it DIRECTLY:
-#
-#   - Fresh repo: seed the full canonical key set. Operator flags fill values
-#     where provided; the rest get clearly-marked placeholders the founder
-#     replaces with verified values (init has no network access and must not
-#     invent real-looking IDs).
-#   - Existing env: FOUNDER VALUES ARE PRESERVED. Only missing keys are filled
-#     (placeholders/defaults); the canonical header is normalized. Nothing the
-#     founder set is ever overwritten.
-#     import/removal path — the env is the only config the initializer reads or
-#     writes.
-#   - ANT_TEAM_DOCS_PROJECT_NAME defaults to the detected git repository name
-#     (basename of the project root), never overriding a founder value.
-#
-# The seed/update is computed with jq (compute) + bash (write). Output is
-# deterministic (no timestamps); an unchanged env is never rewritten (stable
-# mtime, byte-for-byte idempotent).
-#
-# Canonical Workflow State model: the nine option keys below (open, backlog,
-# need-attentions, ready, in-progress, in-review, ready-to-merge, blocked,
-# done) are the canonical state set, mirrored as constants in skills, tests,
-# and docs — not as a config field.
-#
-# Parameter contract:
-#   $1 project_dir                — target project root (canonicalized)
-#   $2 worktree_root              — canonical absolute worktree root path
-#   $3 repo_name                  — detected repo name (basename of project root)
-#   $4 opt_github_owner           — --github-owner seed value (may be empty)
-#   $5 opt_github_project_number  — --github-project-number seed value (may be empty)
-ensure_project_runtime_env() {
-  local project_dir="$1"
-  local worktree_root="$2"
-  local repo_name="$3"
-  local opt_github_owner="$4"
-  local opt_github_project_number="$5"
-  local env_template="$6"
-  local env_path="$project_dir/.github-project.env"
-
-  # jq @sh equivalent: single-quote a value for a sourceable shell file.
-  shq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
-  nonempty() { [[ -n "$1" ]]; }
-
-  # Option keys normalize to uppercase underscore variable-name fragments
-  # (ASCII-only upcase; non-alphanumerics -> "_"), e.g. "in-progress" ->
-  # IN_PROGRESS, "need-attentions" -> NEED_ATTENTIONS.
-  opt_key() {
-    printf '%s' "$1" | tr '[:lower:]' '[:upper:]' | sed 's/[^A-Z0-9]/_/g'
-  }
-
-  # --- parse the existing env (founder-owned values) ---------------------------
-  # Recognized lines: export NAME='<single-quoted value>' (' escaped as '\'').
-  # Unrecognized non-comment lines are preserved verbatim at the end so a
-  # founder edit is never silently dropped on rewrite.
-  local -a env_order=()
-  local -A env_map=()
-  local -a foreign_lines=()
-
-  if [[ -f "$env_path" ]]; then
-    while IFS= read -r line; do
-      if [[ "$line" =~ ^export\ ([A-Za-z0-9_]+)=\'(.*)\'$ ]]; then
-        local name="${BASH_REMATCH[1]}"
-        local value="${BASH_REMATCH[2]//\'\\\'\'/\'}"
-        if [[ -z "${env_map[$name]+x}" ]]; then
-          env_order+=("$name")
-          env_map[$name]="$value"
-        fi
-      else
-        local trimmed="${line// /}"
-        if [[ -n "$trimmed" && "$line" != "#"* ]]; then
-          foreign_lines+=("$line")
-        fi
-      fi
-    done < "$env_path"
-  fi
-
-  # first non-empty source wins: env (founder) -> operator flag ->
-  # placeholder/default.
-  pick() {
-    local v
-    for v in "$@"; do
-      if [[ -n "$v" ]]; then
-        printf '%s' "$v"
-        return
-      fi
-    done
-  }
-
-  # Canonical option key sets (mirrored in skills/tests/docs constants).
-  # The legacy "Status" field and its STATUS_* env keys are retired: the board
-  # is driven only by the Workflow State field and its options.
-  local -a WORKFLOW_STATE_OPTION_KEYS=(
-    "open"
-    "backlog"
-    "need-attentions"
-    "ready"
-    "in-progress"
-    "in-review"
-    "ready-to-merge"
-    "blocked"
-    "done"
-  )
-
-  local owner
-  owner="$(pick "${env_map[ANT_TEAM_GITHUB_OWNER]:-}" "$opt_github_owner" "your-github-owner")"
-
-  # Use jq to build the values JSON deterministically.
-  local values_json
-  values_json="$(jq -n \
-    --arg owner "$owner" \
-    --arg owner_type "$(pick "${env_map[ANT_TEAM_GITHUB_OWNER_TYPE]:-}" "org")" \
-    --arg repo "$(pick "${env_map[ANT_TEAM_GITHUB_REPO]:-}" "${owner}/${repo_name}")" \
-    --arg project_number "$(pick "${env_map[ANT_TEAM_GITHUB_PROJECT_NUMBER]:-}" "$opt_github_project_number" "1")" \
-    --arg project_id "$(pick "${env_map[ANT_TEAM_GITHUB_PROJECT_ID]:-}" "PVT_kwDOEXAMPLE")" \
-    --arg ws_field_id "$(pick "${env_map[ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID]:-}" "workflow-state-field-id")" \
-    --arg worktree_root "$(pick "${env_map[ANT_TEAM_WORKTREE_ROOT]:-}" "$worktree_root")" \
-    --arg docs_vault "$(pick "${env_map[ANT_TEAM_DOCS_VAULT_PATH]:-}" "")" \
-    --arg docs_project_name "$(pick "${env_map[ANT_TEAM_DOCS_PROJECT_NAME]:-}" "$repo_name")" \
-    --arg docs_repository "$(pick "${env_map[ANT_TEAM_DOCS_REPOSITORY]:-}" "")" \
-    --arg github_owner "$owner" \
-    '{
-      ANT_TEAM_GITHUB_OWNER: $owner,
-      ANT_TEAM_GITHUB_OWNER_TYPE: $owner_type,
-      ANT_TEAM_GITHUB_REPO: $repo,
-      ANT_TEAM_GITHUB_PROJECT_NUMBER: $project_number,
-      ANT_TEAM_GITHUB_PROJECT_ID: $project_id,
-      ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID: $ws_field_id,
-      ANT_TEAM_WORKTREE_ROOT: $worktree_root,
-      ANT_TEAM_DOCS_PROJECT_NAME: $docs_project_name,
-    }')"
-
-  # Build workflow state option lines.
-  local -a ws_option_entries=()
-  local -A emitted_vars=()
-  for key in "${WORKFLOW_STATE_OPTION_KEYS[@]}"; do
-    local var_name="ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_$(opt_key "$key")_ID"
-    local val
-    val="$(pick "${env_map[$var_name]:-}" "${key}-option-id")"
-    ws_option_entries+=("$var_name=$val")
-    emitted_vars[$var_name]=1
-  done
-
-  # Founder-defined extra option entries in the existing env.
-  for name in "${env_order[@]}"; do
-    if [[ -z "${emitted_vars[$name]+x}" ]]; then
-      if [[ "$name" == ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_*_ID ]] && nonempty "${env_map[$name]:-}"; then
-        ws_option_entries+=("$name=${env_map[$name]}")
-        emitted_vars[$name]=1
-      fi
+# --- Project configuration table and legacy migration -------------------------
+parse_project_config_table() {
+  local file="$1" line key value
+  [[ -f "$file" ]] || return 0
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^[[:space:]]*\|[[:space:]]*\`(ANT_TEAM_[A-Z0-9_]+)\`[[:space:]]*\|[[:space:]]*\`?([^|]*)\`?[[:space:]]*\|[[:space:]]*$ ]]; then
+      key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+      value="${value#\`}"; value="${value%\`}"
+      [[ "$value" == "Not configured" ]] || PROJECT_CONFIG[$key]="$value"
     fi
+  done < "$file"
+}
+
+parse_legacy_project_env() {
+  local file="$1" line key value
+  [[ -f "$file" ]] || return 0
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^export\ (ANT_TEAM_[A-Z0-9_]+)=\'(.*)\'$ ]]; then
+      key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+      # Decode only the legacy writer's shell-quoted apostrophe sequence;
+      # never evaluate input.
+      value="${value//\'\\\'\'/\'}"
+      LEGACY_PROJECT_CONFIG[$key]="$value"
+    elif [[ -n "${line//[[:space:]]/}" && "$line" != \#* ]]; then
+      emit_warning "Unrecognized legacy config line; .github-project.env retained: $line"
+      return 1
+    fi
+  done < "$file"
+}
+
+render_project_config_table() {
+  local -n config_ref="$1"
+  local key value
+  printf '%s\n' '## Project Configuration' '' 'This table is the sole project runtime config source. Helpers read it directly. Do not create, source, or commit `.github-project.env`.' '' '| Key | Value |' '| --- | --- |'
+  local -a ordered=(ANT_TEAM_GITHUB_OWNER ANT_TEAM_GITHUB_OWNER_TYPE ANT_TEAM_GITHUB_REPO ANT_TEAM_GITHUB_PROJECT_NUMBER ANT_TEAM_GITHUB_PROJECT_ID ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID)
+  local state
+  for state in OPEN BACKLOG NEED_ATTENTIONS READY IN_PROGRESS IN_REVIEW READY_TO_MERGE BLOCKED DONE; do ordered+=("ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_${state}_ID"); done
+  ordered+=(ANT_TEAM_WORKTREE_ROOT ANT_TEAM_DOCS_VAULT_PATH ANT_TEAM_DOCS_PROJECT_NAME ANT_TEAM_DOCS_REPOSITORY ANT_TEAM_DOCS_PROJECT_PATH)
+  for key in "${ordered[@]}" "${!config_ref[@]}"; do
+    [[ -n "${config_ref[$key]+x}" ]] || continue
+    value="${config_ref[$key]}"
+    [[ "$value" == *'|'* || "$value" == *$'\n'* ]] && { echo "[error] Unsupported table value for $key" >&2; return 1; }
+    printf '| `%s` | `%s` |\n' "$key" "$value"
   done
+}
 
-  # Add workflow state option values to the JSON via jq.
-  for entry in "${ws_option_entries[@]}"; do
-    local var_name="${entry%%=*}"
-    local val="${entry#*=}"
-    values_json="$(printf '%s' "$values_json" | jq --arg k "$var_name" --arg v "$val" '. + {($k): $v}')"
+migrate_legacy_project_config() {
+  local project_dir="$1" agents_path="$project_dir/AGENTS.md" legacy_path="$project_dir/.github-project.env"
+  declare -gA PROJECT_CONFIG=() LEGACY_PROJECT_CONFIG=() MERGED_PROJECT_CONFIG=()
+  parse_project_config_table "$agents_path"
+  [[ -f "$legacy_path" ]] || return 0
+  parse_legacy_project_env "$legacy_path" || return 1
+
+  local key
+  LEGACY_CONFIG_CONFLICT="${LEGACY_CONFIG_CONFLICT:-0}"
+  for key in "${!LEGACY_PROJECT_CONFIG[@]}"; do
+    if [[ -n "${PROJECT_CONFIG[$key]+x}" && "${PROJECT_CONFIG[$key]}" != "${LEGACY_PROJECT_CONFIG[$key]}" ]]; then
+      emit_warning "Conflict for $key: AGENTS.md value retained and legacy env kept for manual resolution."
+      LEGACY_CONFIG_CONFLICT=1
+    fi
+    MERGED_PROJECT_CONFIG[$key]="${PROJECT_CONFIG[$key]:-${LEGACY_PROJECT_CONFIG[$key]}}"
   done
+  for key in "${!PROJECT_CONFIG[@]}"; do MERGED_PROJECT_CONFIG[$key]="${PROJECT_CONFIG[$key]}"; done
 
-  # Documentation path resolution.
-  local docs_vault_path="" docs_repository="" docs_project_path=""
-  if [[ -f "$env_template" ]]; then
-    docs_vault_path="$(sed -n "s/^export ANT_TEAM_DOCS_VAULT_PATH='\(.*\)'/\1/p" "$env_template" | sed "s|__HOME__|$HOME|g")"
-    docs_repository="$(sed -n "s/^export ANT_TEAM_DOCS_REPOSITORY='\(.*\)'/\1/p" "$env_template" | sed "s|__GITHUB_OWNER__|$owner|g")"
-  fi
-  docs_vault_path="$(pick "${env_map[ANT_TEAM_DOCS_VAULT_PATH]:-}" "$docs_vault_path")"
-  docs_repository="$(pick "${env_map[ANT_TEAM_DOCS_REPOSITORY]:-}" "$docs_repository")"
-
-  # docs_project_path: resolve as VAULT_PATH/02-Architecture-Landscape/projects/PROJECT_NAME when both are set.
-  if nonempty "$docs_vault_path" && nonempty "${env_map[ANT_TEAM_DOCS_PROJECT_NAME]:-$repo_name}"; then
-    docs_project_path="$(pick "${env_map[ANT_TEAM_DOCS_PROJECT_PATH]:-}" "${docs_vault_path}/02-Architecture-Landscape/projects/${env_map[ANT_TEAM_DOCS_PROJECT_NAME]:-$repo_name}")"
+  local table table_body tmp replacement
+  declare -A TABLE_CONFIG=()
+  for key in "${!MERGED_PROJECT_CONFIG[@]}"; do TABLE_CONFIG[$key]="${MERGED_PROJECT_CONFIG[$key]}"; done
+  table="$(render_project_config_table TABLE_CONFIG)"
+  table_body="${table#*$'\n'}"
+  tmp="$(mktemp "$TEMP_DIR/config-migration.XXXXXX")"
+  [[ ! -f "$agents_path" ]] || cp "$agents_path" "$tmp"
+  if [[ ! -f "$agents_path" ]]; then : > "$tmp"; fi
+  if grep -q '^## Project Configuration[[:space:]]*$' "$tmp"; then
+    replacement="$(awk -v table_body="$table_body" 'BEGIN { n=split(table_body, rows, "\n") } /^## Project Configuration[[:space:]]*$/ { print; for(i=1;i<=n;i++) print rows[i]; inside=1; next } inside && /^## / { inside=0 } !inside { print }' "$tmp")"
+    printf '%s\n' "$replacement" > "$tmp"
   else
-    docs_project_path="$(pick "${env_map[ANT_TEAM_DOCS_PROJECT_PATH]:-}" "")"
+    { cat "$tmp"; [[ ! -s "$tmp" ]] || printf '\n'; printf '%s\n' "$table"; } > "$tmp.new"
+    mv "$tmp.new" "$tmp"
   fi
-
-  values_json="$(printf '%s' "$values_json" | jq \
-    --arg vault "$docs_vault_path" \
-    --arg repo "$docs_repository" \
-    --arg path "$docs_project_path" \
-    '. + {
-      ANT_TEAM_DOCS_VAULT_PATH: $vault,
-      ANT_TEAM_DOCS_REPOSITORY: $repo,
-      ANT_TEAM_DOCS_PROJECT_PATH: $path,
-    }')"
-
-  # Canonical output order (stable, deterministic).
-  local -a ordered_names=(
-    "ANT_TEAM_GITHUB_OWNER"
-    "ANT_TEAM_GITHUB_OWNER_TYPE"
-    "ANT_TEAM_GITHUB_REPO"
-    "ANT_TEAM_GITHUB_PROJECT_NUMBER"
-    "ANT_TEAM_GITHUB_PROJECT_ID"
-    "ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID"
-  )
-  for entry in "${ws_option_entries[@]}"; do
-    ordered_names+=("${entry%%=*}")
-  done
-  ordered_names+=(
-    "ANT_TEAM_WORKTREE_ROOT"
-    "ANT_TEAM_DOCS_VAULT_PATH"
-    "ANT_TEAM_DOCS_PROJECT_NAME"
-    "ANT_TEAM_DOCS_REPOSITORY"
-    "ANT_TEAM_DOCS_PROJECT_PATH"
-  )
-
-  # Build the content line by line.
-  local header="# Project runtime configuration (ANT_TEAM_* exports) — the sole committed project config source.
-# Seeded and updated by init-project: existing values are preserved, missing keys are filled.
-# Edit values directly; re-running init-project never overwrites a value already set here.
-# Safe to commit: shared project metadata only, no secrets."
-
-  local -a lines=()
-  for name in "${ordered_names[@]}"; do
-    local val
-    val="$(printf '%s' "$values_json" | jq -r --arg k "$name" '.[$k] // ""')"
-    if nonempty "$val"; then
-      lines+=("export ${name}=$(shq "$val")")
+  if [[ "${opt_dry_run:-0}" == "1" ]]; then
+    echo '[would-write] AGENTS.md (migrate config from .github-project.env)'
+    echo '[would-delete] .github-project.env after verification'
+    stat_would_write=$((stat_would_write + 1))
+    return 0
+  fi
+  write_file_atomic "$agents_path" "$(cat "$tmp")"
+  unset PROJECT_CONFIG
+  declare -A PROJECT_CONFIG=()
+  parse_project_config_table "$agents_path"
+  for key in "${!MERGED_PROJECT_CONFIG[@]}"; do
+    if [[ "${PROJECT_CONFIG[$key]:-}" != "${MERGED_PROJECT_CONFIG[$key]}" ]]; then
+      echo "[error] AGENTS.md config migration verification failed for $key; legacy env retained." >&2
+      return 1
     fi
   done
-
-  # Preserve founder-added keys that are not part of the canonical set.
-  local -A canonical_set=()
-  for name in "${ordered_names[@]}"; do
-    canonical_set[$name]=1
-  done
-  for name in "${env_order[@]}"; do
-    if [[ -z "${canonical_set[$name]+x}" ]] && nonempty "${env_map[$name]:-}"; then
-      lines+=("export ${name}=$(shq "${env_map[$name]}")")
-    fi
-  done
-
-  # Assemble content.
-  local content="${header}"$'\n\n'
-  local l
-  for l in "${lines[@]}"; do
-    content+="${l}"$'\n'
-  done
-  if [[ ${#foreign_lines[@]} -gt 0 ]]; then
-    for l in "${foreign_lines[@]}"; do
-      content+="${l}"$'\n'
-    done
+  if [[ "${LEGACY_CONFIG_CONFLICT:-0}" == "1" ]]; then
+    echo '[summary] AGENTS.md updated; .github-project.env retained because config values conflict.'
+    return 0
   fi
-
-  # Determine verdict via byte-preserving comparison (cmp -s). Command
-  # substitution strips trailing newlines, so `existing="$(cat ...)"` would
-  # never match a content that ends with a newline.
-  local verdict=""
-  if [[ ! -f "$env_path" ]]; then
-    verdict="CREATE"
-  else
-    local tmp_cmp
-    tmp_cmp="$(mktemp)"
-    printf '%s' "$content" > "$tmp_cmp"
-    if cmp -s "$env_path" "$tmp_cmp"; then
-      verdict="NO_CHANGE"
-    else
-      verdict="UPDATE"
-    fi
-    rm -f "$tmp_cmp"
-  fi
-
-  case "$verdict" in
-    NO_CHANGE)
-      echo "[summary] .github-project.env already up to date"
-      stat_skipped=$((stat_skipped + 1))
-      ;;
-    CREATE|UPDATE)
-      if [[ "${opt_dry_run:-0}" == "1" ]]; then
-        echo "[would-write] .github-project.env (ANT_TEAM_* runtime config)"
-        stat_would_write=$((stat_would_write + 1))
-      else
-        write_file_atomic "$env_path" "$content"
-        if [[ "$verdict" == "CREATE" ]]; then
-          emit_write ".github-project.env (ANT_TEAM_* runtime config)"
-        else
-          emit_merge ".github-project.env (missing keys filled; founder values preserved)"
-        fi
-      fi
-      ;;
-    *)
-      echo "[error] Unexpected decision from .github-project.env helper: '$verdict'" >&2
-      exit 1
-      ;;
-  esac
+  rm -f "$legacy_path"
+  emit_merge 'AGENTS.md (legacy config migrated; .github-project.env removed)'
 }
 
 # ===========================================================================
@@ -1051,25 +861,59 @@ generate_agents_md_content() {
   local version="${AGENTSMD_VERSION:-}"
   local scratch_dir="${AGENTSMD_SCRATCH_DIR:-}"
 
-  # Read env values for documentation routing and GitHub config.
-  local vault_path="" project_path="" gh_owner="" gh_project=""
-  if [[ -f "$project_dir/.github-project.env" ]]; then
-    vault_path="$(sed -n "s/^export ANT_TEAM_DOCS_VAULT_PATH='\(.*\)'/\1/p" "$project_dir/.github-project.env" 2>/dev/null || true)"
-    project_path="$(sed -n "s/^export ANT_TEAM_DOCS_PROJECT_PATH='\(.*\)'/\1/p" "$project_dir/.github-project.env" 2>/dev/null || true)"
-    gh_owner="$(sed -n "s/^export ANT_TEAM_GITHUB_OWNER='\(.*\)'/\1/p" "$project_dir/.github-project.env" 2>/dev/null || true)"
-    gh_project="$(sed -n "s/^export ANT_TEAM_GITHUB_PROJECT_NUMBER='\(.*\)'/\1/p" "$project_dir/.github-project.env" 2>/dev/null || true)"
-    # Filter placeholder values.
-    [[ "$gh_owner" == "your-github-owner" ]] && gh_owner=""
-    [[ "$gh_project" == "1" ]] && gh_project=""
+  # Seed a complete AGENTS.md config table and retain verified existing values.
+  local vault_path="" project_path="" gh_owner="" gh_project="" scratch_dir="${AGENTSMD_SCRATCH_DIR:-./tmp/}"
+  declare -A AGENTSMD_CONFIG=()
+  declare -A PROJECT_CONFIG=() LEGACY_PROJECT_CONFIG=()
+  parse_project_config_table "$project_dir/AGENTS.md" || true
+  for existing_key in "${!PROJECT_CONFIG[@]}"; do AGENTSMD_CONFIG[$existing_key]="${PROJECT_CONFIG[$existing_key]}"; done
+  local legacy_file="$project_dir/.github-project.env" legacy_key
+  LEGACY_CONFIG_CONFLICT=0
+  if [[ -f "$legacy_file" ]]; then
+    parse_legacy_project_env "$legacy_file" || LEGACY_CONFIG_CONFLICT=1
+    for legacy_key in "${!LEGACY_PROJECT_CONFIG[@]}"; do
+      if [[ -n "${PROJECT_CONFIG[$legacy_key]+x}" && "${PROJECT_CONFIG[$legacy_key]}" != "${LEGACY_PROJECT_CONFIG[$legacy_key]}" ]]; then
+        emit_warning "Conflict for $legacy_key: AGENTS.md value retained; legacy env will remain for manual resolution."
+        LEGACY_CONFIG_CONFLICT=1
+      else
+        PROJECT_CONFIG[$legacy_key]="${PROJECT_CONFIG[$legacy_key]:-${LEGACY_PROJECT_CONFIG[$legacy_key]}}"
+      fi
+    done
   fi
-
-  # Resolve scratch directory: passed value > env > default.
-  if [[ -z "$scratch_dir" ]]; then
-    scratch_dir="$(sed -n "s/^export ANT_TEAM_SCRATCH_DIR='\(.*\)'/\1/p" "$project_dir/.github-project.env" 2>/dev/null || true)"
+  local config_key
+  for config_key in \
+    ANT_TEAM_GITHUB_OWNER ANT_TEAM_GITHUB_OWNER_TYPE ANT_TEAM_GITHUB_REPO \
+    ANT_TEAM_GITHUB_PROJECT_NUMBER ANT_TEAM_GITHUB_PROJECT_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_FIELD_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_OPEN_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BACKLOG_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_NEED_ATTENTIONS_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_PROGRESS_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_IN_REVIEW_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_READY_TO_MERGE_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_BLOCKED_ID \
+    ANT_TEAM_GITHUB_WORKFLOW_STATE_OPTION_DONE_ID \
+    ANT_TEAM_WORKTREE_ROOT ANT_TEAM_DOCS_VAULT_PATH \
+    ANT_TEAM_DOCS_PROJECT_NAME ANT_TEAM_DOCS_REPOSITORY \
+    ANT_TEAM_DOCS_PROJECT_PATH; do
+    [[ -n "${PROJECT_CONFIG[$config_key]:-}" ]] || PROJECT_CONFIG[$config_key]="Not configured"
+    AGENTSMD_CONFIG[$config_key]="${PROJECT_CONFIG[$config_key]}"
+  done
+  [[ "${AGENTSMD_CONFIG[ANT_TEAM_WORKTREE_ROOT]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_WORKTREE_ROOT]="${AGENTSMD_WORKTREE_ROOT:-${INIT_PROJECT_WORKTREE_ROOT:-Not configured}}"
+  [[ "${AGENTSMD_CONFIG[ANT_TEAM_GITHUB_OWNER]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_GITHUB_OWNER]="${AGENTSMD_GITHUB_OWNER:-${INIT_PROJECT_GITHUB_OWNER:-Not configured}}"
+  [[ "${AGENTSMD_CONFIG[ANT_TEAM_GITHUB_PROJECT_NUMBER]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_GITHUB_PROJECT_NUMBER]="${AGENTSMD_GITHUB_PROJECT_NUMBER:-${INIT_PROJECT_GITHUB_PROJECT_NUMBER:-Not configured}}"
+  [[ "${AGENTSMD_CONFIG[ANT_TEAM_GITHUB_REPO]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_GITHUB_REPO]="$repo_name"
+  [[ "${AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_NAME]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_NAME]="$repo_name"
+  if [[ "${AGENTSMD_CONFIG[ANT_TEAM_DOCS_VAULT_PATH]}" != 'Not configured' && "${AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_NAME]}" != 'Not configured' ]]; then
+    [[ "${AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_PATH]}" != 'Not configured' ]] || AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_PATH]="${AGENTSMD_CONFIG[ANT_TEAM_DOCS_VAULT_PATH]}/02-Architecture-Landscape/projects/${AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_NAME]}"
   fi
-  if [[ -z "$scratch_dir" ]]; then
-    scratch_dir="./tmp/"
-  fi
+  vault_path="${AGENTSMD_CONFIG[ANT_TEAM_DOCS_VAULT_PATH]}"
+  project_path="${AGENTSMD_CONFIG[ANT_TEAM_DOCS_PROJECT_PATH]}"
+  gh_owner="${AGENTSMD_CONFIG[ANT_TEAM_GITHUB_OWNER]}"
+  gh_project="${AGENTSMD_CONFIG[ANT_TEAM_GITHUB_PROJECT_NUMBER]}"
+  local config_table
+  config_table="$(render_project_config_table AGENTSMD_CONFIG)"
 
   # Read-only repository evidence. Every generated claim below comes from one
   # of these files/directories or from Git metadata when a real repository is
@@ -1130,16 +974,22 @@ $(if [[ ${#commands[@]} -gt 0 ]]; then printf '%s\n' "${commands[@]}" | sed 's/^
 
 1. Start with the assigned GitHub issue and its `Durable Context` links.
 2. Treat linked Obsidian SPEC, ARCH, ADR, GOV, and runbook notes as durable authority; do not reconstruct requirements from chat.
-3. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly for GitHub operations; it loads `.github-project.env` itself.
+3. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly for GitHub operations; it reads the Project Configuration table in this file.
 4. When no issue exists, read this file, the repository structure above, and the central documentation index before proposing work.
+
+## Project Configuration
+
+This table is the sole project runtime config source. Helpers read it directly. Do not create, source, or commit `.github-project.env`.
+
+$(printf '%s\n' "$config_table" | sed '1,3d')
 
 ## Documentation
 
-Central Obsidian documentation vault: \`\$ANT_TEAM_DOCS_VAULT_PATH\` from \`.github-project.env\` (currently \`${vault_path:-not set}\`)
+Central Obsidian documentation vault: \`\$ANT_TEAM_DOCS_VAULT_PATH\` (currently \`${vault_path:-not set}\`)
 EOF
 
-  if [[ -n "$project_path" ]]; then
-    printf '\nProject documentation path: `$ANT_TEAM_DOCS_PROJECT_PATH` from `.github-project.env` (currently `%s`)\n' "$project_path"
+  if [[ -n "$project_path" && "$project_path" != 'Not configured' ]]; then
+    printf '\nProject documentation path: `%s` (from the Project Configuration table)\n' "$project_path"
   else
     printf '\nProduct documentation is stored in the central Obsidian vault; this repository keeps only code-adjacent guidance.\n'
   fi
@@ -1152,7 +1002,7 @@ Scratch directory for work-in-progress and logs: \`${scratch_dir}\`
 
 ## GitHub Project Helper
 
-When GitHub Issues, Projects, milestones, pull requests, or workflow-state operations require the repository helper, load the `github-issues-projects-cli` skill first. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly; it loads `.github-project.env` itself. Source the env once only when a direct shell command must expand an `ANT_TEAM_*` value.
+When GitHub Issues, Projects, milestones, pull requests, or workflow-state operations require the repository helper, load the `github-issues-projects-cli` skill first. Use `$ANT_TEAM_SCRIPTS/gh_project_helper.sh` directly; it reads the Project Configuration table in this file. Pass values explicitly to direct shell commands.
 EOF
 
   # Append optional sections only when real values exist.
@@ -1167,9 +1017,7 @@ EOF
   printf '%s\n' '## Local Configuration Files'
   printf '\n'
   printf '%s\n' '- `AGENTS.md` — This file — canonical agent guidance for this repository'
-  if [[ -f "$project_dir/.github-project.env" ]]; then
-    printf '%s\n' '- `.github-project.env` — ANT_TEAM_* runtime exports — the sole project config source; source it for GitHub, documentation, and worktree metadata'
-  fi
+  printf '%s\n' '- `AGENTS.md` — includes the sole Project Configuration table for GitHub, documentation, and worktree metadata'
   # Detect opencode config path.
   local oc_path=""
   for c in .opencode/opencode.json .opencode/opencode.jsonc opencode.jsonc opencode.json; do
@@ -1328,8 +1176,7 @@ write_agents_md_atomic() {
 # Engine install root: the directory this script lives in — either the
 # team-scripts install (~/.agents/scripts, populated by scripts/init-company.sh
 # from templates/scripts/) or a source checkout (templates/scripts). Support
-# assets (github-project.env.template) ship in the sibling init-project/
-# directory next to the engine.
+# scripts ship in the sibling scripts tree next to the engine.
 
 engine_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 engine_assets="$engine_root/init-project"
@@ -1567,13 +1414,6 @@ if [[ "${opt_dry_run:-0}" == "1" ]]; then
 else
   mkdir -p "$worktree_root"
 fi
-ensure_project_runtime_env \
-  "$project_dir" \
-  "$worktree_root" \
-  "$repo_basename" \
-  "$opt_github_owner" \
-  "$opt_github_project_number" \
-  "$engine_assets/github-project.env.template"
 ensure_opencode_config "$project_dir" "$worktree_root"
 copy_required_skills "$project_dir" "$managed_skills_root"
 
@@ -1601,8 +1441,7 @@ fi
 # --- Central Obsidian documentation routing -----------------------------------
 # Product documentation is not copied or scaffolded into project repositories.
 # The target repository receives only AGENTS.md guidance pointing to the
-# project-specific path resolved from the ANT_TEAM_DOCS_* exports in
-# .github-project.env.
+# project-specific path in the AGENTS.md Project Configuration table.
 if [[ "${opt_dry_run:-0}" == "1" ]]; then
   echo "[would-write] central Obsidian documentation routing in AGENTS.md"
   stat_would_write=$((stat_would_write + 1))
@@ -1622,6 +1461,9 @@ AGENTS_MD_CONTENT="$(
   AGENTSMD_REPO_NAME="$repo_name" \
   AGENTSMD_VERSION="$INIT_PROJECT_VERSION" \
   AGENTSMD_SCRATCH_DIR="$opt_scratch_dir" \
+  AGENTSMD_WORKTREE_ROOT="$worktree_root" \
+  AGENTSMD_GITHUB_OWNER="$opt_github_owner" \
+  AGENTSMD_GITHUB_PROJECT_NUMBER="$opt_github_project_number" \
   AGENTSMD_DESCRIPTION="$opt_description" \
   generate_agents_md_content
 )"
@@ -1693,6 +1535,9 @@ else
     esac
   fi
 fi
+
+# Migrate any legacy config only after AGENTS.md is written or preserved.
+migrate_legacy_project_config "$project_dir"
 
 # --- T6 (issue #7) / OBS-1.2: final summary line -----------------------------
 # Always emitted last so downstream agents can detect completion by reading

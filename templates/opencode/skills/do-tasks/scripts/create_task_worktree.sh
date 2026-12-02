@@ -17,9 +17,9 @@ Creates a dedicated git worktree and task branch for one issue.
   BASE_BRANCH    production base branch (default: main)
   BRANCH_NAME    task branch (default: feat/<ISSUE_ID>)
   WORKTREE_PATH  worktree location (default: $ANT_TEAM_WORKTREE_ROOT/<ISSUE_ID>
-                 from .github-project.env, else <repo-parent>/<repo-name>-<ISSUE_ID>)
+                 from the AGENTS.md Project Configuration table, else <repo-parent>/<repo-name>-<ISSUE_ID>)
 
-Source ./.github-project.env first so ANT_TEAM_WORKTREE_ROOT is honored.
+The helper reads ANT_TEAM_WORKTREE_ROOT from the AGENTS.md Project Configuration table.
 USAGE
 }
 
@@ -36,15 +36,16 @@ repo_parent="$(dirname "$repo_root")"
 repo_name="$(basename "$repo_root")"
 default_worktree_root=""
 
-# Source .github-project.env (sole project config source) in an isolated
-# subshell for ANT_TEAM_WORKTREE_ROOT. A literal ~ must be expanded against
-# $HOME — git does not expand tildes inside variables.
-if [[ -f "$repo_root/.github-project.env" ]]; then
-  default_worktree_root="$(
-    # shellcheck disable=SC1090
-    . "$repo_root/.github-project.env"
-    printf '%s' "${ANT_TEAM_WORKTREE_ROOT:-}"
-  )"
+# Read ANT_TEAM_WORKTREE_ROOT from the repository's Project Configuration
+# markdown table. Values are plain text; never source/evaluate AGENTS.md.
+if [[ -f "$repo_root/AGENTS.md" ]]; then
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^[[:space:]]*\|[[:space:]]*\`ANT_TEAM_WORKTREE_ROOT\`[[:space:]]*\|[[:space:]]*\`?([^|]*)\`?[[:space:]]*\|[[:space:]]*$ ]]; then
+      default_worktree_root="${BASH_REMATCH[1]}"
+      default_worktree_root="${default_worktree_root#\`}"; default_worktree_root="${default_worktree_root%\`}"
+      break
+    fi
+  done < "$repo_root/AGENTS.md"
 fi
 default_worktree_root="${default_worktree_root/#\~/$HOME}"
 

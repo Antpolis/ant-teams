@@ -26,13 +26,11 @@
       "resource": "gh *",
       "effect": "allow"
     },
-
     {
       "action": "shell",
       "resource": "jq *",
       "effect": "allow"
     },
-
     {
       "action": "shell",
       "resource": "head *",
@@ -85,7 +83,6 @@
     },
     {
       "action": "shell",
-      "resource": "source ./.github-project.env",
       "effect": "allow"
     },
     {

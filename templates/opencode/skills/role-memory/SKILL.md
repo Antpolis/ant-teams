@@ -25,7 +25,7 @@ This memory helps future agents continue without relying on chat context and hel
 
 ## File Locations
 
-When a direct command needs `ANT_TEAM_DOCS_PROJECT_PATH`, source `./.github-project.env` once—the sole committed project config source—and resolve the path. Before creating memory, inspect and use the approved Agent Memory template and Base in the central vault. If no suitable template exists, stop and request one. Store memory only in the project-specific Obsidian folder:
+When a direct command needs `ANT_TEAM_DOCS_PROJECT_PATH`, read it from the `Project Configuration` table in `AGENTS.md`, and pass it explicitly to the command. Do not create an env file to resolve the path. Before creating memory, inspect and use the approved Agent Memory template and Base in the central vault. If no suitable template exists, stop and request one. Store memory only in the project-specific Obsidian folder:
 
 - `<project-doc-path>/agent-memory/<role>-memory.md`
 

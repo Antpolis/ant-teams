@@ -19,7 +19,7 @@ Flow:
 8. Update task status on the GitHub Project item itself, using the canonical `Workflow State` field. Do not treat issue body text as the source of task status.
 9. If the spec already exists in GitHub, reconcile instead of duplicating.
 10. If tasks already exist, tech-lead reconciles titles, descriptions, milestone linkage, and project statuses instead of recreating them blindly.
-11. Use the repository workflow conventions, GitHub workflow skills, and the GitHub wrapper/scripts where applicable. Invoke centralized helpers directly because they load `.github-project.env` themselves. Source the env once only when a direct command must expand an `ANT_TEAM_*` value.
+11. Use the repository workflow conventions, GitHub workflow skills, and the GitHub wrapper/scripts where applicable. Invoke centralized helpers directly because they load read the `Project Configuration` table in `AGENTS.md`; pass values explicitly to direct commands. Pass values explicitly to direct commands.
 12. Tech-lead owns milestone and execution-issue creation and modification. Ant coordinates the pass; strategist resolves product-facing ambiguity.
 13. Use strategist review for product-facing corrections to spec wording or task meaning.
 14. Continue until every provided spec or plan has been fully synced into GitHub and its task set is in a handoff-ready state.

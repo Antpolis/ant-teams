@@ -31,7 +31,7 @@ Flow:
    - current open issues
    - current project-board states
 8. Use `playbook-development-flow`, its `references/state-transitions.md`, and `github-conventions` to confirm what work is still in shaping, what is blocked, what is ready, and what has drifted.
-9. Use the github-issues-projects-cli skill and the repo GitHub wrapper to review issues, milestone linkage, project-board status, dependencies, completion state, and missing metadata; invoke the wrapper directly because it loads `.github-project.env` itself. Source the env once only if a direct command must expand an `ANT_TEAM_*` value.
+9. Use the github-issues-projects-cli skill and the repo GitHub wrapper to review issues, milestone linkage, project-board status, dependencies, completion state, and missing metadata; invoke the wrapper directly because it reads the `Project Configuration` table in `AGENTS.md`. Pass values explicitly to direct commands as well.
 10. Reconcile the system of record:
    - confirm completed tasks are actually reflected in the spec and task set
    - compare recent default-branch changes from the lookback window against task closure and board status
