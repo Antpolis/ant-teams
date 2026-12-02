@@ -15,6 +15,7 @@ Use the agentic-flow-terms skill as the canonical glossary for workflow terms.
 Use github-agentic-delivery-flow for the overall GitHub operating model.
 Use do-tasks for the full queue-driving behavior before and around this decision point.
 Use `github-agentic-delivery-flow/references/state-transitions.md`, `playbook-approval-or-escalation`, and `principle-founder-escalation-preflight` for board movement and escalation decisions.
+Use `playbook-blocker-resolution` whenever an issue reaches a blocker or other local stopping point; apply `principle-continue-independent-work` and `principle-escalate-only-for-founder-owned-decisions` while choosing the next action.
 Use GitHub Issues, Pull Requests, milestone comments, and Project Workflow State as the operational collaboration record. Consult curated documentation or existing role memory only when relevant durable context is needed before routing the next step.
 
 ## Optional Ponytail Checkpoint

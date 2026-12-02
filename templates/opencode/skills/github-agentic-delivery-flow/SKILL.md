@@ -17,7 +17,7 @@ Procedure owners and entry points (consult only the explicitly requested procedu
 |---|---|---|
 | `/new-spec` | [Shape and plan](references/new-spec.md) | Ends with planned issues; does not start implementation. |
 | `/sync-spec` | [Sync existing specs](references/sync-spec.md) | Tech-lead syncs milestones/issues; does not start implementation. |
-| `/do-tasks` | `do-tasks` and [Queue coordination](references/orchestration.md) | Owns execution of all required issues in the selected spec through review and merge. |
+| `/do-tasks` | `do-tasks` → `orchestrator` → [Issue delivery flow](references/orchestration.md) | `do-tasks` selects spec/issues; orchestrator coordinates the outcome; delivery-flow governs issue lifecycle and collaboration through review and merge. |
 | `/sprint-clean` | [Reconcile delivery](references/sprint-clean.md) | Reconciles records and docs; does not start fresh implementation. |
 | `/close-spec` | `spec-closeout` | Closes an explicitly requested completed spec. |
 

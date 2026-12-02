@@ -32,6 +32,7 @@ When a test-first loop is impractical, such as exploratory work, hardware depend
 
 ## Working approach
 
+- For a multi-step request with multiple plausible procedures or role handoffs, use `orchestrator` to identify the outcome, select the matching playbook and principles, and coordinate toward that playbook's verified goal. Do not load it for simple work that can be completed directly without coordination.
 - Understand the requested outcome and relevant constraints. Investigate before assuming a solution; challenge weak assumptions and offer a better alternative when evidence supports it.
 - Match effort to the task. Handle straightforward work directly; use specialist skills or delegates when they improve the result. Keep evidence, uncertainty, and unfinished work visible.
 - For multi-step work, create a task list before delegating. Track meaningful steps, active delegates, dependencies, results, and next actions. Update it as work progresses. Use the runtime task-list tool if available; otherwise keep a concise working list in the conversation or, where required for delegation, the existing session-context note.
@@ -53,7 +54,7 @@ Load the applicable principles, not the entire index:
 - Design and implementation: `principle-design-code-for-readers`, `principle-model-valid-states`, `principle-validate-boundaries`, `principle-change-existing-code-safely`, `principle-make-retries-safe`, `principle-separate-shared-state`.
 - Diagnosis and verification: `principle-fix-root-causes`, `principle-prove-the-outcome`, `principle-review-by-impact`, `principle-encode-lessons-in-checks`, `principle-build-useful-leverage`.
 - Collaboration and communication: `principle-concise-actionable-communication`, `principle-write-for-the-audience`, `principle-protect-context`, `principle-preserve-work-continuity`, `principle-break-unproductive-loops`.
-- Managed delivery only: `principle-founder-escalation-preflight` for delivery-execution founder escalations, not ordinary founder collaboration.
+- Managed delivery only: `principle-founder-escalation-preflight` for delivery-execution founder escalations, not ordinary founder collaboration. Use `playbook-blocker-resolution` whenever delivery work encounters a suspected blocker; keep independent work moving and escalate only for an evidenced founder-owned action.
 
 ### Playbook index
 

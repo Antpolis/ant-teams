@@ -36,6 +36,7 @@ EX_FS=5
 # Flags
 FORCE=0
 DRY_RUN=0
+CLEAN=0
 
 # Counters (one per emitted action line, per OBS-2)
 COUNT_INSTALL=0
@@ -119,7 +120,7 @@ die_fs()        { err "$*"; exit "$EX_FS"; }
 usage() {
   cat <<'USAGE'
 Usage:
-  scripts/sync-managed-skills.sh [--force] [--dry-run]
+  scripts/sync-managed-skills.sh [--force] [--dry-run] [--clean]
 
 Managed, non-destructive sync of repository-owned skills and command-derived
 skills into ~/.agents/skills/.
@@ -127,6 +128,8 @@ skills into ~/.agents/skills/.
 Flags:
   --force       Overwrite locally modified managed entries instead of preserving them.
   --dry-run     Report planned actions without writing any files.
+  --clean       Delete manifest-tracked orphaned skill directories, including
+                locally modified and extra files. Untracked entries are preserved.
 
 Exit codes:
   0  Success (or dry-run completed with no structural errors)
@@ -419,6 +422,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --force) FORCE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --clean) CLEAN=1; shift ;;
     -h|--help) usage; exit "$EX_OK" ;;
     *) err "Unknown argument: $1"; usage >&2; exit "$EX_USAGE" ;;
   esac
@@ -826,7 +830,7 @@ done < "$ENTRY_NAMES_FILE"
 
 # ---------------------------------------------------------------------------
 # Orphan detection (FR-6.1d): entries in old manifest with no current source.
-# Preserve them verbatim (ERR-5.2: never delete); emit [SKIP orphan].
+# Preserve by default; explicit --clean deletes tracked orphan directories.
 # ---------------------------------------------------------------------------
 ORPHAN_NAMES_FILE="$TEMP_DIR/orphans.txt"
 : > "$ORPHAN_NAMES_FILE"
@@ -835,6 +839,19 @@ if [[ -s "$OLD_TSV" ]]; then
 fi
 while IFS= read -r orphan; do
   [[ -z "$orphan" ]] && continue
+  if [[ "$CLEAN" == "1" && "$HAD_SOURCE_ERROR" == "0" ]]; then
+    [[ "$orphan" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ && "$orphan" != "." && "$orphan" != ".." ]] || die_boundary "unsafe orphan name in manifest: $orphan"
+    orphan_target="$TARGET_DIR/$orphan"
+    if [[ -L "$orphan_target" || ( -e "$orphan_target" && ! -d "$orphan_target" ) ]]; then
+      warn "Managed orphan preserved (target is not a directory or is a symlink): $orphan"
+    else
+      say "[CLEAN orphan] $orphan"
+      if [[ "$DRY_RUN" != "1" ]]; then
+        rm -rf -- "$orphan_target" || die_fs "cannot remove orphan: $orphan_target"
+      fi
+      continue
+    fi
+  fi
   warn "Managed orphan preserved (source no longer exists): $orphan"
   say_err "[SKIP orphan] $orphan (source no longer exists)"
   COUNT_SKIP_ORPHAN=$((COUNT_SKIP_ORPHAN + 1))

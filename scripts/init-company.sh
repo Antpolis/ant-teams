@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  scripts/init-company.sh [--target-dir PATH] [--reset] [--force]
+  scripts/init-company.sh [--target-dir PATH] [--reset] [--force] [--clean]
 
 Copy the repository .opencode configuration into the target config directory,
 then sync repository-owned skills, scripts, and agent definitions. Copilot
@@ -26,8 +26,11 @@ Flags:
                       aside to <path>.bak.<UTC timestamp> directories and
                       reinstall from scratch.
   --force             Deprecated no-op: the managed sync always runs with
-                      --force now. (Standalone scripts/sync-managed-skills.sh
-                      keeps its non-destructive default.)
+                       --force now. (Standalone scripts/sync-managed-skills.sh
+                       keeps its non-destructive default.)
+  --clean             Delete manifest-tracked orphaned skill directories,
+                      including local modifications and extra files, and old
+                      timestamped init-company backups for the three trees.
 USAGE
 }
 
@@ -224,6 +227,7 @@ sync_copilot_agents_md() {
 # --reset moves the installed trees aside (see reset_installed_trees); the
 # managed sync below always runs with --force (2026-08-25 plan).
 RESET=0
+CLEAN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -242,6 +246,10 @@ while [[ $# -gt 0 ]]; do
       RESET=1
       shift
       ;;
+    --clean)
+      CLEAN=1
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -257,6 +265,22 @@ done
 if [[ ! -d "$source_dir" ]]; then
   echo "Missing source directory: $source_dir" >&2
   exit 1
+fi
+
+# Snapshot existing reset backups before --reset so a backup made by this run
+# is never removed. Delete only after the install and managed sync succeed.
+old_backups=()
+if [[ "$CLEAN" == "1" ]]; then
+  shopt -s nullglob
+  for backup_base in "$target_dir" "$agents_dir/skills" "$team_scripts_dir"; do
+    for backup in "$backup_base".bak.*; do
+      suffix="${backup#"$backup_base".bak.}"
+      if [[ "$suffix" =~ ^[0-9]{8}T[0-9]{6}Z$ && -d "$backup" && ! -L "$backup" ]]; then
+        old_backups+=("$backup")
+      fi
+    done
+  done
+  shopt -u nullglob
 fi
 
 # --reset: back up the installed trees BEFORE any reinstall step touches them.
@@ -316,4 +340,12 @@ sync_repo_opencode
 # init-company.sh with that code (CLI-2.4). Standalone
 # scripts/sync-managed-skills.sh keeps its non-destructive default; there is
 # still no --dry-run passthrough (CLI-2.3).
-"$script_dir/sync-managed-skills.sh" --force
+sync_args=(--force)
+if [[ "$CLEAN" == "1" ]]; then sync_args+=(--clean); fi
+"$script_dir/sync-managed-skills.sh" "${sync_args[@]}"
+for backup in "${old_backups[@]}"; do
+  if [[ -d "$backup" && ! -L "$backup" ]]; then
+    rm -rf -- "$backup"
+    echo "Removed old init-company backup: $backup"
+  fi
+done
